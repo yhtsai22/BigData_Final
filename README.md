@@ -58,7 +58,7 @@ processed data ──build_grid.py──▶ 5 分鐘格點 (1,828 站 × 26,496 
                ──train.py──▶ baseline + M0..M5 + FINAL，回歸 + 空站 + 滿站，3 個時距
                ──analyze.py──▶ ablation、leave-one-out、重要度、情境分析、Top-K 調度名單 → results/summary.md
                ──fleet_sim.py──▶ 車隊調度模擬 (40 場)
-               ──export_demo.py──▶ demo/ 網頁資料
+               ──export_demo.py + export_demo_extra.py──▶ demo/ 網頁資料
 ```
 
 ### 2.1 格點（`build_grid.py`）
@@ -168,7 +168,7 @@ Hsiao 的 LightGBM（repo `CH-Joshua-Hsiao/NYCU-BigDataAnalytics-Papers` 的 you
 
 ## 6. Demo 與投影片
 
-- **Demo 網頁** [lgbm/demo/index.html](lgbm/demo/index.html)（「YouBike forecast replay」）：重播測試期 11/24（週二，有雨）與 11/28（週六），06:00–23:45 每 15 分鐘，地圖上先顯示預測（+15/30/60 車數、空站/滿站機率），再揭曉真實值。資料由 `export_demo.py` 匯出。要用本機 server 開（例如 `python -m http.server`，在 `lgbm/demo/` 下）。
+- **Demo 網頁** [lgbm/demo/index.html](lgbm/demo/index.html)：同一個 FINAL 模型分成兩個分頁，重播測試期 11/24（週二）與 11/28（週六），06:00–23:45 每 15 分鐘。**騎乘者**：輸入出發地與目的地（站名、捷運站離線搜尋，地址用 OpenStreetMap 線上搜尋，或點地圖），推薦借車站與還車站，最近的站可能空或滿時給備援站。**調度中心**：預警名單（+60 空站/滿站機率 Top K）、10 台卡車的任務與路線、本時段少掉的空站分鐘（預測式 vs 看當下車數的反應式）、單站有無卡車對照。兩個分頁都有可收合的「怎麼運作、有多準」說明區。資料由 `export_demo.py` 與 `export_demo_extra.py` 匯出；舊版在 `index_v1.html`。在 `lgbm/demo/` 下跑 `python -m http.server 8000` 再開 http://localhost:8000 ，加 `?preset=0`~`4` 直接進示範場景。
 - [index/index.html](index/index.html)：組員做的調度模擬說明頁（「YouBike 調度模擬｜預測多久後的站況最有幫助？」）。
 - **投影片**：[slides/Project_G6.pptx](slides/Project_G6.pptx)（錄影用）和 [slides/G6_demo_session.pptx](slides/G6_demo_session.pptx)（demo 當天用），都由 [slides/src/build.js](slides/src/build.js)（pptxgenjs）產生。
   - 錄影版結構：Opening（題目、12/2 以來的進展）→ Data and model（資料、不洩漏規則、P 層）→ LightGBM results（主結果、ablation、leave-one-out、情境）→ ST-GNN（2 頁，**待陳鎮成填**）→ Rebalancing（Top-K、車隊模擬）→ Closing（demo 與結論、**分工頁待填**、references）。
@@ -182,7 +182,7 @@ Hsiao 的 LightGBM（repo `CH-Joshua-Hsiao/NYCU-BigDataAnalytics-Papers` 的 you
 |---|---|
 | [docs/notes_full_zh.md](docs/notes_full_zh.md) | **最細的筆記（第 1–12 節）**：每張表的欄位與真實範例、三個時期的驗證、格點補值、66 個特徵逐一說明與數值範例、Hsiao 版比較（1–8）；LightGBM 訓練設計（9）；評估方式與成效（10）；沒採用的實驗（11）；Demo 網頁、5 分鐘報告流程與問答準備（12） |
 | [lgbm/README.md](lgbm/README.md) | pipeline 技術說明（英文） |
-| `lgbm/*.py` | build_grid / build_profile / build_features / train / baseline_linear / analyze / fleet_sim / export_demo |
+| `lgbm/*.py` | build_grid / build_profile / build_features / train / baseline_linear / analyze / fleet_sim / export_demo / export_demo_extra |
 | [lgbm/results/summary.md](lgbm/results/summary.md) | **所有正式結果表**（主結果、ablation、leave-one-out、重要度、情境、Top-K、車隊模擬） |
 | `lgbm/results/tables/*.csv`、`figures/*.png` | 結果表與圖（f1 主結果 … f7 車隊模擬） |
 | `lgbm/results/metrics*.csv`、`importance_*.csv`、`*_log.txt` | 原始指標、特徵重要度、訓練紀錄 |

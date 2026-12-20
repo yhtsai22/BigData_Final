@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouBike forecast replay</title>
+<meta name="claude:search" content="An interactive replay of Taipei YouBike station availability forecasts on a dark map of about 1,800 stations. Drag the time slider through a held-out test day, see which stations a LightGBM model expects to run empty or full in 15 to 60 minutes, then reveal what really happened. Includes a pickup-and-return trip check and a rebalancing dispatch list compared with a naive baseline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#202428);--ink:light-dark(#0b0d0f,#f2f4f5);
+--ink2:light-dark(#4a5258,#a7b0b6);--line:light-dark(#b9c2c9,#33393e);--map:#121518;
+--empty:#e8251a;--full:#338ced;--mid:#596067;--accent:#e8251a;--ok:#0aac23}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,44px)}
+h2{font-size:20px}
+header{padding:20px clamp(16px,3vw,32px) 12px;max-width:1400px;margin:auto}
+header p{margin:8px 0 0;color:var(--ink2);max-width:70ch}
+main{max-width:1400px;margin:auto;padding:0 clamp(16px,3vw,32px) 32px;display:grid;gap:16px;
+grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);
+border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.bar label{font-size:14px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);
+border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0}.seg button+button{border-left:0}
+.time{flex:1 1 260px;display:flex;gap:10px;align-items:center}
+.time input{flex:1;accent-color:var(--accent);min-height:44px}
+.clock{font-family:"Inter Tight";font-size:28px;font-weight:700;min-width:3.2em;font-variant-numeric:tabular-nums}
+.mapbox{position:relative;background:var(--map);border-radius:10px;overflow:hidden;min-height:420px;height:min(72vh,760px)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.legend{position:absolute;left:12px;bottom:12px;background:#000c;color:#eef;padding:8px 10px;border-radius:8px;
+font-size:13px;line-height:1.6;pointer-events:none}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{background:#000c;color:#fff;border-color:#444;width:44px;padding:0}
+.tip{position:absolute;pointer-events:none;background:#000e;color:#fff;font-size:13px;padding:6px 9px;border-radius:6px;
+display:none;max-width:260px;line-height:1.4}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{margin-bottom:8px}
+.hint{font-size:14px;color:var(--ink2);margin:0 0 10px}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.stop{border-left:4px solid var(--line);padding-left:10px}
+.stop.a{border-color:var(--empty)}.stop.b{border-color:var(--full)}
+.stop b{display:block;font-size:15px}
+.stop .nm{font-size:14px;color:var(--ink2);min-height:2.6em}
+.big{font-family:"Inter Tight";font-size:34px;font-weight:700;line-height:1}
+.rows{font-size:14px;margin-top:6px}
+.rows div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+.rows span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.risk{color:var(--empty);font-weight:600}.riskb{color:var(--full);font-weight:600}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+.score div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.score .big{font-size:28px}
+.score small{display:block;color:var(--ink2);font-size:13px}
+ol{margin:0;padding:0;list-style:none;max-height:300px;overflow:auto;font-size:14px}
+ol li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:8px;padding:5px 0;border-top:1px solid var(--line);
+align-items:center;cursor:pointer}
+ol li:hover{background:var(--bg)}
+.tag{font-size:12px;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.hit{background:var(--ok);color:#fff}.miss{background:var(--line);color:var(--ink)}
+.metrics{grid-column:1/-1}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--line)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--ink2);font-weight:500}
+tr.best td{font-weight:600}
+.scroll{overflow-x:auto}
+footer{max-width:1400px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:var(--ink2);font-size:13px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#cfd6db;font-size:15px}
+#fleetChart{width:100%;height:auto;display:block;margin-top:6px}
+.fsum{font-size:14px;margin:6px 0 0}
+@media(max-width:600px){table{font-size:13px}.trip{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Will there be a bike when I get there?</h1>
+<p id="sub">Replay of real Taipei YouBike data from held-out test days. The model only sees what was known at the time on the slider; toggle <b>Reveal</b> to see what actually happened.</p>
+</header>
+<main>
+<div class="bar">
+  <label>Day <select id="day"></select></label>
+  <div class="time"><button id="play" aria-label="Play">▶</button>
+    <input id="t" type="range" min="0" max="71" value="30" aria-label="Time of day"><span class="clock" id="clock">--:--</span></div>
+  <span style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)">Look ahead <span class="seg" id="hz"><button data-h="15">+15</button><button data-h="30">+30</button><button data-h="60" aria-pressed="true">+60 min</button></span></span>
+  <button id="reveal" aria-pressed="false">Reveal actual</button>
+</div>
+<div class="mapbox" id="mapbox">
+  <canvas id="map" aria-label="Map of YouBike stations in Taipei"></canvas>
+  <div id="loading">Loading data…</div>
+  <div class="legend" id="legend"></div>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view">⟲</button></div>
+  <div class="tip" id="tip"></div>
+</div>
+<div class="side">
+  <section class="card">
+    <h2>Trip check</h2>
+    <p class="hint">Click a station on the map for pickup <b>A</b>, then another for return <b>B</b>.</p>
+    <div class="trip">
+      <div class="stop a"><b>A · pickup</b><div class="nm" id="aName">not chosen</div><div id="aBody"></div></div>
+      <div class="stop b"><b>B · return</b><div class="nm" id="bName">not chosen</div><div id="bBody"></div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Rebalancing dispatch</h2>
+    <p class="hint">A crew can reach <b>K</b> stations in the next round (arrives in 15 min). Which ones run out between +15 and +60 min? Stations already empty or full now are left out.</p>
+    <div class="bar" style="padding:0;border:0;gap:8px">
+      <span class="seg" id="task"><button data-k="empty" aria-pressed="true">Add bikes</button><button data-k="full">Remove bikes</button></span>
+      <label>K <select id="K"><option>10</option><option selected>20</option><option>50</option></select></label>
+    </div>
+    <div class="score"><div><small>LightGBM list</small><span class="big" id="sModel">–</span><small id="sModelTxt"></small></div>
+      <div><small>Baseline: fewest bikes now</small><span class="big" id="sBase">–</span><small id="sBaseTxt"></small></div></div>
+    <ol id="list"></ol>
+  </section>
+  <section class="card">
+    <h2>Fleet simulation</h2>
+    <p class="hint">10 trucks, 20 bikes each, replayed on this day. Every 15 min the trucks take the jobs that move the most bikes per minute, driven by each forecast. Move the time into 07:00–10:30, 12:00–15:30 or 17:00–20:30.</p>
+    <span class="seg" id="fpol"><button data-p="persistence">Persistence</button><button data-p="lgbm_h60" aria-pressed="true">LightGBM +60</button><button data-p="oracle_h60">Oracle</button></span>
+    <svg id="fleetChart" viewBox="0 0 360 150" role="img" aria-label="Stations empty or full during the period, by policy"></svg>
+    <p class="fsum" id="fsum"></p>
+  </section>
+</div>
+<section class="card metrics">
+  <h2>How good is the model on the whole test period?</h2>
+  <p class="hint" id="mNote">Nov 15–29, 2026, every station every 15 minutes. MAE in bikes (lower is better); PR-AUC for spotting stations that will be empty or full (higher is better).</p>
+  <div class="scroll"><table id="mt"></table></div>
+  <h2 style="margin-top:18px">Fleet simulation, whole test period</h2>
+  <p class="hint">Every test day, three 3.5-hour periods, same fleet and rules; only the forecast differs. Oracle feeds the same greedy rule the real future. The rule is a heuristic, so oracle is a reference point, not a ceiling: LightGBM +60 edges past it.</p>
+  <div class="scroll"><table id="ft"></table></div>
+</section>
+</main>
+<footer>Data: TDX YouBike availability, CWA CODiS observations, ECMWF forecasts via Open-Meteo (CC BY 4.0), MRT exits from data.taipei and OpenStreetMap (ODbL). Street map © OpenStreetMap contributors (ODbL), from the team's flowmap. Group 6, Big Data Analytics, Fall 2026.</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAYS = ["2026-11-24", "2026-11-28"];
+const DAYNAME = {"2026-11-24": "Tue Nov 24 (workday, rain in places)", "2026-11-28": "Sat Nov 28 (weekend)"};
+const S = {h: 60, ti: 30, reveal: false, task: "empty", K: 20, A: -1, B: -1, day: null, D: null, st: null,
+           view: null, hover: -1, playing: null, list: [], fpol: "lgbm_h60"};
+
+const unpack = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
+
+// ---------- data access
+const N = () => S.st.uid.length;
+const val = (arr, ti, s) => { const v = S.D[arr][ti * N() + s]; return v === 255 ? null : v; };
+const actual = (arr, ti, s) => val(arr, ti, s);            // bikes / docks: index into actual_times
+const stepsAhead = h => h / 15;
+
+// ---------- map
+const cv = $("map"), ctx = cv.getContext("2d");
+let W = 0, Hh = 0, dpr = 1, P = [];   // projected station coords
+function project() {
+  const {lat, lon} = S.st;
+  let la0 = 0, n = 0; for (let i = 0; i < lat.length; i++) if (lat[i]) { la0 += lat[i]; n++; } la0 /= n;
+  const k = Math.cos(la0 * Math.PI / 180);
+  S.proj = (la, lo) => [lo * k, -la];
+  P = lat.map((la, i) => la ? S.proj(la, lon[i]) : null);
+  const xs = P.filter(Boolean).map(p => p[0]), ys = P.filter(Boolean).map(p => p[1]);
+  S.bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  S.mrtP = S.st.mrt.lat.map((la, i) => S.proj(la, S.st.mrt.lon[i]));
+}
+function fit() {
+  const [x0, y0, x1, y1] = S.bounds, pad = 24;
+  const sc = Math.min((W - 2 * pad) / (x1 - x0), (Hh - 2 * pad) / (y1 - y0));
+  S.view = {sc, ox: pad + ((W - 2 * pad) - (x1 - x0) * sc) / 2 - x0 * sc, oy: pad + ((Hh - 2 * pad) - (y1 - y0) * sc) / 2 - y0 * sc};
+}
+const scr = p => [p[0] * S.view.sc + S.view.ox, p[1] * S.view.sc + S.view.oy];
+function resize() {
+  const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  const first = !W; W = r.width; Hh = r.height; cv.width = W * dpr; cv.height = Hh * dpr;
+  if (S.st && (first || !S.view)) fit();
+  draw();
+}
+
+function riskColor(pe, pf) {
+  // diverging: likely empty -> red, likely full -> blue, neither -> gray
+  const m = Math.max(pe, pf) / 100;
+  if (m < 0.15) return "#596067";
+  const a = Math.min(1, 0.35 + m);
+  return pe >= pf ? `rgba(232,37,26,${a})` : `rgba(51,140,237,${a})`;
+}
+
+function drawBase() {
+  const b = S.base; if (!b) return;
+  const path = (line, close) => { ctx.beginPath(); line.forEach(([lo, la], i) => { const [x, y] = scr(S.proj(la, lo)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); if (close) ctx.closePath(); };
+  ctx.fillStyle = "#182631"; for (const w of b.water) { path(w, true); ctx.fill(); }
+  ctx.strokeStyle = "#1f3a4d"; ctx.lineWidth = 2.5; for (const r of b.rivers) { path(r); ctx.stroke(); }
+  for (const [k, col, lw] of [["secondary", "#20252a", 0.8], ["primary", "#2a3036", 1.2], ["major", "#343b42", 1.8]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; for (const r of b.roads[k] || []) { path(r); ctx.stroke(); }
+  }
+}
+
+function draw() {
+  if (!S.D || !S.view) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#121518"; ctx.fillRect(0, 0, W, Hh);
+  drawBase();
+  const z = S.view.sc / S.baseSc, r = Math.max(2.2, Math.min(7, 2.4 * Math.sqrt(z)));
+  // MRT stations
+  ctx.strokeStyle = "#8a949c"; ctx.lineWidth = 1.2;
+  for (const p of S.mrtP) { const [x, y] = scr(p); ctx.beginPath(); ctx.rect(x - 3, y - 3, 6, 6); ctx.stroke(); }
+  if (z > 2.2) {
+    ctx.fillStyle = "#9aa4ab"; ctx.font = "11px Inter, sans-serif";
+    S.mrtP.forEach((p, i) => { const [x, y] = scr(p); if (x > 0 && x < W && y > 0 && y < Hh) ctx.fillText(S.st.mrt.name[i], x + 5, y - 4); });
+  }
+  const ti = S.ti, h = S.h, ta = ti + stepsAhead(h), n = N();
+  const order = [];
+  for (let s = 0; s < n; s++) {
+    if (!P[s]) continue;
+    const pe = val("pe" + h, ti, s), pf = val("pf" + h, ti, s);
+    if (pe === null) continue;
+    order.push([Math.max(pe, pf), s, pe, pf]);
+  }
+  order.sort((a, b) => a[0] - b[0]);   // high risk drawn last, on top
+  const listSet = new Set(S.list);
+  for (const [, s, pe, pf] of order) {
+    const [x, y] = scr(P[s]);
+    if (x < -10 || y < -10 || x > W + 10 || y > Hh + 10) continue;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+    ctx.fillStyle = riskColor(pe, pf); ctx.fill();
+    if (S.reveal) {
+      const b = actual("bikes", ta, s), d = actual("docks", ta, s);
+      if (b === 0 || d === 0) { ctx.strokeStyle = b === 0 ? "#ff6b5f" : "#7cc0ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.stroke(); }
+    }
+    if (listSet.has(s)) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 5.5, 0, 7); ctx.stroke(); }
+  }
+  drawFleetMap();
+  for (const [s, lab, col] of [[S.A, "A", "#e8251a"], [S.B, "B", "#338ced"]]) {
+    if (s < 0 || !P[s]) continue;
+    const [x, y] = scr(P[s]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - 16, 11, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 9); ctx.lineTo(x + 6, y - 9); ctx.lineTo(x, y - 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(lab, x, y - 11.5); ctx.textAlign = "start";
+  }
+}
+
+
+// ---------- fleet simulation
+const PERIODS = ["07:00", "12:00", "17:00"], PLEN = 42;          // 3.5 h of 5-min steps
+const mins = hhmm => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3);
+function fleetNow() {
+  if (!S.D || !S.D.fleet) return null;
+  const m = mins(S.D.times[S.ti]);
+  for (const p of PERIODS) { const st = m - mins(p); if (st >= 0 && st < PLEN * 5 && S.D.fleet[p]) return {p, step: st / 5, sc: S.D.fleet[p]}; }
+  return null;
+}
+function drawFleetMap() {
+  const f = fleetNow(); if (!f || !f.sc[S.fpol]) return;
+  const trips = f.sc[S.fpol].trips || [];
+  for (const t of trips) {
+    if (!(t.step <= f.step && f.step < t.arrive + 1)) continue;
+    if (!P[t.src] || !P[t.dst]) continue;
+    const [x0, y0] = scr(P[t.src]), [x1, y1] = scr(P[t.dst]);
+    const col = t.kind === "drop" ? "#ffb020" : "#c084fc";
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(f.step < t.arrive ? [5, 4] : []);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.rect(x1 - 5, y1 - 5, 10, 10); ctx.fill();
+  }
+}
+function fleetPanel() {
+  document.querySelectorAll("#fpol button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === S.fpol));
+  const svg = $("fleetChart"), f = fleetNow();
+  if (!f) { svg.innerHTML = `<text x="180" y="80" text-anchor="middle" font-size="12" fill="currentColor">Outside a simulated period</text>`; $("fsum").textContent = ""; return; }
+  const pols = [["none", "No trucks", "#9c9c9c", "4 3"], ["persistence", "Persistence", "#6b7280", ""], ["lgbm_h60", "LightGBM +60", "#257de0", ""], ["oracle_h60", "Oracle", "currentColor", "1 3"]];
+  const ser = pols.filter(([k]) => f.sc[k]).map(([k, lab, col, dash]) => ({k, lab, col, dash, y: f.sc[k].empty.map((e, i) => e + f.sc[k].full[i])}));
+  const all = ser.flatMap(s => s.y), lo = Math.min(...all), hi = Math.max(...all), L = 34, R = 350, T0 = 12, B = 118;
+  const X = i => L + i / (PLEN - 1) * (R - L), Y = v => B - (v - lo) / Math.max(1, hi - lo) * (B - T0);
+  let h = `<g font-size="10" fill="currentColor" opacity=".7"><text x="${L - 4}" y="${Y(hi) + 3}" text-anchor="end">${hi}</text><text x="${L - 4}" y="${Y(lo) + 3}" text-anchor="end">${lo}</text>` +
+    `<text x="${L}" y="${B + 14}">${f.p}</text><text x="${R}" y="${B + 14}" text-anchor="end">+3.5 h</text><text x="${L + 4}" y="${T0 - 2}">stations empty or full</text></g>`;
+  h += `<line x1="${X(f.step)}" x2="${X(f.step)}" y1="${T0}" y2="${B}" stroke="#e8251a" stroke-width="1.5"/>`;
+  for (const s of ser) h += `<polyline fill="none" stroke="${s.col}" stroke-width="${s.k === S.fpol ? 2.5 : 1.5}" stroke-dasharray="${s.dash}" points="${s.y.map((v, i) => X(i) + "," + Y(v)).join(" ")}"><title>${s.lab}</title></polyline>`;
+  h += `<g font-size="10" fill="currentColor">${ser.map((s, i) => `<text x="${L + i * 80}" y="${B + 30}"><tspan fill="${s.col}">━</tspan> ${s.lab}</text>`).join("")}</g>`;
+  svg.innerHTML = h; svg.setAttribute("viewBox", "0 0 360 155");
+  const sum = k => f.sc[k] ? 5 * f.sc[k].empty.reduce((a, e, i) => a + e + f.sc[k].full[i], 0) : null;
+  const none = sum("none"), me = sum(S.fpol), per = sum("persistence");
+  const n = (f.sc[S.fpol].trips || []).length;
+  $("fsum").textContent = none === null ? "" : `This period: ${n} truck trips. Stations empty or full for ${me.toLocaleString("en-US")} station-minutes, ` +
+    `${(100 * (1 - me / none)).toFixed(1)}% fewer than with no trucks` + (S.fpol !== "persistence" && per ? ` and ${(100 * (1 - me / per)).toFixed(2)}% fewer than persistence.` : ".");
+}
+
+function legend() {
+  $("legend").innerHTML = `<div><i style="background:#e8251a"></i>likely empty at +${S.h} min</div>
+  <div><i style="background:#338ced"></i>likely full at +${S.h} min</div>
+  <div><i style="background:#596067"></i>low risk</div>
+  <div><i style="background:none;border:1.5px solid #8a949c;border-radius:1px"></i>MRT station</div>` +
+  (S.reveal ? `<div><i style="background:none;border:2px solid #ff6b5f"></i>actually empty · <i style="background:none;border:2px solid #7cc0ff"></i>actually full</div>` : "") +
+  (S.list.length ? `<div><i style="background:none;border:2px solid #fff"></i>dispatch list</div>` : "") +
+  (fleetNow() ? `<div><i style="background:#ffb020;border-radius:1px"></i>truck drops bikes · <i style="background:#c084fc;border-radius:1px"></i>picks up</div>` : "");
+}
+
+// ---------- panels
+function pct(v) { return v === null ? "–" : v + "%"; }
+function stopBody(s, kind) {
+  if (s < 0) return "";
+  const ti = S.ti, now = kind === "a" ? actual("bikes", ti, s) : actual("docks", ti, s);
+  const cap = S.st.cap[s];
+  let rows = "";
+  for (const h of [15, 30, 60]) {
+    const pb = val("pb" + h, ti, s);
+    const pred = pb === null ? null : (kind === "a" ? pb : Math.max(0, cap - pb));
+    const p = kind === "a" ? val("pe" + h, ti, s) : val("pf" + h, ti, s);
+    const real = kind === "a" ? actual("bikes", ti + h / 15, s) : actual("docks", ti + h / 15, s);
+    const cls = p !== null && p >= 30 ? (kind === "a" ? "risk" : "riskb") : "";
+    rows += `<div><span>+${h} min</span><span>≈${pred === null ? "–" : pred} <span class="${cls}">(${kind === "a" ? "empty" : "full"} ${pct(p)})</span>` +
+            (S.reveal ? ` · real ${real === null ? "–" : real}` : "") + `</span></div>`;
+  }
+  return `<div class="big">${now === null ? "–" : now}</div><div class="hint" style="margin:2px 0 0">${kind === "a" ? "bikes" : "free docks"} now · ${cap} docks</div><div class="rows">${rows}</div>`;
+}
+function stName(s) { return s < 0 ? "not chosen" : esc(S.st.name[s]) + `<br><span style="font-size:12px">${esc(S.st.name_en[s])}</span>`; }
+function trip() {
+  $("aName").innerHTML = stName(S.A); $("bName").innerHTML = stName(S.B);
+  $("aBody").innerHTML = stopBody(S.A, "a"); $("bBody").innerHTML = stopBody(S.B, "b");
+}
+
+function dispatch() {
+  const ti = S.ti, n = N(), task = S.task, K = S.K;
+  const cand = [];
+  for (let s = 0; s < n; s++) {
+    const cur = actual(task === "empty" ? "bikes" : "docks", ti, s);
+    const p = val((task === "empty" ? "pe" : "pf") + "60", ti, s);
+    const truth = val(task === "empty" ? "em" : "fm", ti, s);
+    if (cur === null || cur === 0 || p === null || truth === null) continue;
+    const cap = S.st.cap[s] || 1;
+    cand.push({s, p, cur, truth, base: -cur - 1e-3 * (task === "empty" ? cur / cap : -cur / cap)});
+  }
+  const model = [...cand].sort((a, b) => b.p - a.p).slice(0, K);
+  const base = [...cand].sort((a, b) => b.base - a.base).slice(0, K);
+  const hits = l => l.filter(c => c.truth > 0).length, mins = l => l.reduce((t, c) => t + c.truth, 0);
+  const allMin = cand.reduce((t, c) => t + c.truth, 0);
+  S.list = model.map(c => c.s);
+  if (S.reveal) {
+    $("sModel").textContent = `${hits(model)} / ${K}`; $("sBase").textContent = `${hits(base)} / ${K}`;
+    $("sModelTxt").textContent = `${mins(model)} of ${allMin} ${task} minutes caught`;
+    $("sBaseTxt").textContent = `${mins(base)} of ${allMin} ${task} minutes caught`;
+  } else {
+    $("sModel").textContent = "?"; $("sBase").textContent = "?";
+    $("sModelTxt").textContent = "press Reveal to score"; $("sBaseTxt").textContent = "press Reveal to score";
+  }
+  $("list").innerHTML = model.map((c, i) => `<li data-s="${c.s}"><span>${i + 1}</span><span>${esc(S.st.name[c.s])}</span>
+    <span class="${task === "empty" ? "risk" : "riskb"}">${c.p}%</span>` +
+    (S.reveal ? `<span class="tag ${c.truth > 0 ? "hit" : "miss"}">${c.truth > 0 ? c.truth + " min " + task : "stayed ok"}</span>` : `<span class="tag miss">now ${c.cur}</span>`) + `</li>`).join("");
+}
+
+function metricsTable(sm) {
+  const name = {persistence: "Persistence (value stays)", hist_avg: "Historical average", M0: "LightGBM M0 · history only",
+                M4: "LightGBM M4 · + calendar, geo/MRT, weather, neighbors", M5: "LightGBM M5 · + station profile", FINAL: "LightGBM final · M5 features, all training data"};
+  const best = sm.model;
+  $("mt").innerHTML = `<tr><th>Horizon</th><th>Model</th><th>Bike MAE</th><th>Empty PR-AUC</th><th>Full PR-AUC</th></tr>` +
+    sm.rows.map(r => `<tr class="${r.model === best ? "best" : ""}"><td>+${r.h} min</td><td>${esc(name[r.model] || r.model)}</td>
+      <td>${r.mae.toFixed(2)}</td><td>${r.empty_ap.toFixed(3)}</td><td>${r.full_ap.toFixed(3)}</td></tr>`).join("");
+}
+
+const pctChange = r => (r >= 0 ? "−" : "+") + Math.abs(100 * r).toFixed(2) + "%";
+function fleetTable(sm) {
+  if (!sm.fleet) return;
+  const nm = {none: "No trucks", persistence: "Persistence (bikes now)", lgbm_h15: "LightGBM +15", lgbm_h30: "LightGBM +30", lgbm_h60: "LightGBM +60",
+              oracle_h15: "Oracle +15", oracle_h30: "Oracle +30", oracle_h60: "Oracle +60"};
+  $("ft").innerHTML = `<tr><th>Forecast driving the fleet</th><th></th><th>Station-minutes empty or full</th><th>vs no trucks</th><th>vs persistence</th><th>Scenes won vs persistence</th></tr>` +
+    sm.fleet.map(r => `<tr><td>${esc(nm[r.policy] || r.policy)}</td><td></td><td>${Math.round(r.stockout_min).toLocaleString("en-US")}</td>
+      <td>${r.policy === "none" ? "–" : pctChange(r.reduction_vs_none)}</td>
+      <td>${["none", "persistence"].includes(r.policy) ? "–" : pctChange(r.reduction_vs_persistence)}</td>
+      <td>${["none", "persistence"].includes(r.policy) ? "–" : r.wins_vs_persistence + " / " + r.scenes}</td></tr>`).join("");
+}
+
+function update() {
+  $("clock").textContent = S.D.times[S.ti];
+  document.querySelectorAll("#hz button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === S.h));
+  document.querySelectorAll("#task button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === S.task));
+  $("reveal").setAttribute("aria-pressed", S.reveal);
+  $("reveal").textContent = S.reveal ? "Hide actual" : "Reveal actual";
+  dispatch(); trip(); fleetPanel(); legend(); draw();
+}
+
+async function loadDay(day) {
+  $("loading").style.display = "grid"; $("loading").textContent = "Loading " + day + "…";
+  const raw = await getJSON("data/" + day + ".json");
+  const D = {times: raw.times, actual_times: raw.actual_times};
+  for (const k of ["bikes", "docks", "pb15", "pb30", "pb60", "pe15", "pe30", "pe60", "pf15", "pf30", "pf60", "em", "fm"]) D[k] = unpack(raw[k]);
+  D.fleet = raw.fleet || null;
+  S.D = D; S.day = day; S.model = raw.model;
+  $("t").max = D.times.length - 1; if (S.ti > D.times.length - 1) S.ti = 0; $("t").value = S.ti;
+  $("loading").style.display = "none";
+  update();
+}
+
+// ---------- interaction
+function nearest(mx, my) {
+  let best = -1, bd = 14 * 14;
+  for (let s = 0; s < P.length; s++) { if (!P[s]) continue; const [x, y] = scr(P[s]); const d = (x - mx) ** 2 + (y - my) ** 2; if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+let drag = null, moved = false;
+cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, ox: S.view.ox, oy: S.view.oy}; moved = false; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    S.view.ox = drag.ox + dx; S.view.oy = drag.oy + dy; draw(); return;
+  }
+  const s = nearest(mx, my), tip = $("tip");
+  if (s < 0 || !S.D) { tip.style.display = "none"; return; }
+  const h = S.h, pe = val("pe" + h, S.ti, s), pf = val("pf" + h, S.ti, s);
+  tip.innerHTML = `<b>${esc(S.st.name[s])}</b><br>now ${actual("bikes", S.ti, s) ?? "–"} bikes · ${actual("docks", S.ti, s) ?? "–"} docks<br>` +
+    `+${h} min: empty ${pct(pe)} · full ${pct(pf)}` + (S.reveal ? `<br>actual +${h}: ${actual("bikes", S.ti + h / 15, s) ?? "–"} bikes` : "");
+  tip.style.display = "block";
+  tip.style.left = Math.min(mx + 14, W - 270) + "px"; tip.style.top = (my + 14) + "px";
+});
+cv.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
+cv.addEventListener("pointerup", e => {
+  cv.style.cursor = "grab";
+  const wasDrag = moved; drag = null;
+  if (wasDrag) return;
+  const r = cv.getBoundingClientRect(), s = nearest(e.clientX - r.left, e.clientY - r.top);
+  if (s < 0) return;
+  if (S.A < 0 || (S.A >= 0 && S.B >= 0)) { S.A = s; S.B = -1; } else S.B = s;
+  update();
+});
+function zoomAt(f, mx, my) {
+  const v = S.view, ns = Math.max(S.baseSc * 0.8, Math.min(S.baseSc * 40, v.sc * f)); f = ns / v.sc;
+  v.ox = mx - (mx - v.ox) * f; v.oy = my - (my - v.oy) * f; v.sc = ns; draw();
+}
+cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+$("zin").onclick = () => zoomAt(1.5, W / 2, Hh / 2);
+$("zout").onclick = () => zoomAt(1 / 1.5, W / 2, Hh / 2);
+$("zreset").onclick = () => { fit(); draw(); };
+
+$("t").addEventListener("input", e => { S.ti = +e.target.value; update(); });
+document.querySelectorAll("#hz button").forEach(b => b.onclick = () => { S.h = +b.dataset.h; update(); });
+document.querySelectorAll("#task button").forEach(b => b.onclick = () => { S.task = b.dataset.k; update(); });
+$("K").onchange = e => { S.K = +e.target.value; update(); };
+document.querySelectorAll("#fpol button").forEach(b => b.onclick = () => { S.fpol = b.dataset.p; update(); });
+$("reveal").onclick = () => { S.reveal = !S.reveal; update(); };
+$("day").onchange = e => loadDay(e.target.value);
+$("list").addEventListener("click", e => { const li = e.target.closest("li"); if (!li) return; S.A = +li.dataset.s; S.B = -1; update(); });
+$("play").onclick = () => {
+  if (S.playing) { clearInterval(S.playing); S.playing = null; $("play").textContent = "▶"; return; }
+  $("play").textContent = "❚❚";
+  S.playing = setInterval(() => { S.ti = (S.ti + 1) % S.D.times.length; $("t").value = S.ti; update(); }, 700);
+};
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") { S.ti = Math.min(S.D.times.length - 1, S.ti + 1); $("t").value = S.ti; update(); }
+  if (e.key === "ArrowLeft") { S.ti = Math.max(0, S.ti - 1); $("t").value = S.ti; update(); }
+});
+
+// ---------- start
+(async () => {
+  $("day").innerHTML = DAYS.map(d => `<option value="${d}">${esc(DAYNAME[d])}</option>`).join("");
+  try {
+    S.st = await getJSON("data/stations.json");
+    project();
+    try { S.base = await getJSON("data/basemap.json"); } catch (e) { S.base = null; }
+    // default trip from the motivation slide: Taipei Main Station -> CKS Memorial Hall
+    S.A = S.st.name.findIndex(n => n.includes("臺北車站(M2"));
+    S.B = S.st.name.findIndex(n => n.includes("中正紀念堂站(3號"));
+    const ro = new ResizeObserver(resize); ro.observe(cv);
+    const r = cv.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = W * dpr; cv.height = Hh * dpr; fit(); S.baseSc = S.view.sc;
+    const sm = await getJSON("data/summary.json");
+    metricsTable(sm); fleetTable(sm);
+    $("sub").innerHTML = `Replay of real Taipei YouBike data from held-out test days, forecast by LightGBM ${esc(sm.model)}. The model only sees what was known at the time on the slider; press <b>Reveal actual</b> to see what really happened.`;
+    await loadDay(DAYS[0]);
+  } catch (err) { $("loading").textContent = "Could not load data: " + err.message; }
+})();
+}
+</script>
+</body>
+</html>
