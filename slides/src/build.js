@@ -108,7 +108,7 @@ function sTitle(ctx, sec, kicker, sub, notes) {
 
 function sSinceDec2(ctx, sec) {
   const s = slide(ctx, "CONTENT", sec, "SINCE THE DEC 2 PROGRESS UPDATE", "The three challenges from Dec 2 are solved",
-    "期中提到的三個挑戰：資料只有三週、cron 時間不準、天氣點太少，現在都解決了。另外依照老師的建議，新增了補車效益評估，在第 12、13 頁。題目本身沒有變。");
+    "期中提到的三個挑戰：資料只有三週、cron 時間不準、天氣點太少，現在都解決了。期中之後做了兩個模型，各四頁：LightGBM 在第 4 到 7 頁，ST-GNN 在第 8 到 11 頁；第 12、13 頁是依照老師建議做的補車效益評估。題目本身沒有變。");
   txt(s, "Task (unchanged): forecast available bikes, free docks and empty / full risk for every Taipei YouBike 2.0 station, 15, 30 and 60 min ahead.",
     { x: M, y: 1.55, w: CW, h: 0.5, fontSize: 15, color: "5B6573" });
   const items = [
@@ -127,77 +127,54 @@ function sSinceDec2(ctx, sec) {
     txt(s, b, { x: x + 0.25, y: y + 1.95, w: w - 0.5, h: 1.35, fontSize: 14, color: ctx.C.text1 });
   });
   card(ctx, s, M, 5.85, CW, 0.85, TINT);
-  txt(s, [{ text: "Added after the instructor's feedback:  ", options: { bold: true, color: ctx.C.text2 } },
-    { text: "does a better forecast make rebalancing better? → Top-K dispatch lists and a 10-truck fleet simulation (slides 12–13)." }],
+  txt(s, [{ text: "Added since Dec 2:  ", options: { bold: true, color: ctx.C.text2 } },
+    { text: "two forecasting models, four slides each: LightGBM (4–7) and an ST-GNN on a station graph (8–11), then the rebalancing value the instructor asked for (12–13)." }],
     { x: M + 0.3, y: 5.85, w: CW - 0.6, h: 0.85, fontSize: 15, valign: "middle", color: ctx.C.text1 });
   return s;
 }
 
-function sData(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "DATA AT SCALE", "A full year of records, but only the last 3 months are dense",
-    "資料改成 TDX 一整年，總共 2.97 億筆。但取樣密度分三段：12 月到 3 月中每站每天只有 20 到 48 筆，中間間隔約 10 分鐘，不夠預測 15 分鐘後；3 月中到 8 月約 2 分鐘一筆，我們拿來算站點長期特性；8 月 30 日之後每分鐘一筆，用來訓練和測試。");
-  const st = [["297 M", "station records, Nov 30, 2025 – Nov 29, 2026 (TDX)"], ["1,828", "stations on the 5-min grid (Aug 30 – Nov 29)"], ["15.2 M", "model rows: station × decision time every 15 min, Sep – Nov"]];
-  st.forEach(([b, l], i) => stat(ctx, s, M + i * 4.1, 1.6, 3.8, b, l));
-  txt(s, "Records per station per day", { x: M, y: 3.15, w: 6, h: 0.3, fontSize: 15, bold: true, color: ctx.C.text2 });
-  txt(s, "Nov 30, 2025", { x: M, y: 3.5, w: 2, h: 0.28, fontSize: 12, color: ctx.C.accent6 });
-  txt(s, "Nov 29, 2026", { x: W - M - 2, y: 3.5, w: 2, h: 0.28, fontSize: 12, color: ctx.C.accent6, align: "right" });
-  const segs = [
-    [105, "C9CED6", "Dec – mid-Mar", ctx.C.text2, "~20–48 records / station / day", "median gap 10 min", "→ too coarse for +15 min targets; not used"],
-    [168, "9ED6D3", "mid-Mar – Aug", ctx.C.text2, "~150–245 records / station / day", "median gap 2 min", "→ station profiles (layer P), Mar 15 – Aug 29"],
-    [91, "008F8A", "Aug 30 – Nov 29", "FFFFFF", "every minute (~1,500 / day)", "", "→ modeling: train · validation · test"],
-  ];
-  let x = M;
-  segs.forEach(([d, fill, lab, lc, a, b, c]) => {
-    const w = CW * d / 364;
-    s.addShape(ctx.pres.shapes.RECTANGLE, { x, y: 3.85, w: w - 0.04, h: 0.55, fill: { color: fill }, line: { color: fill }, objectName: on("seg") });
-    txt(s, lab, { x: x + 0.12, y: 3.85, w: w - 0.2, h: 0.55, fontSize: 14, bold: true, color: lc, valign: "middle" });
-    txt(s, [{ text: a, options: { breakLine: true } }, ...(b ? [{ text: b, options: { breakLine: true } }] : []), { text: c, options: { bold: true, color: ctx.C.text2 } }],
-      { x: x + 0.12, y: 4.55, w: w - 0.25, h: 1.4, fontSize: 14, color: ctx.C.text1, paraSpaceAfter: 4 });
-    x += w;
-  });
-  foot(ctx, s, "Sampling density from the processed TDX parquet files; the grid keeps a record from the next 5-min mark and carries it forward at most 30 min.");
-  return s;
-}
-
-function sLeakage(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "NO-LEAKAGE RULES", "Every feature uses only what was known at decision time",
-    "所有特徵都只用決策當下已經知道的資料。格點用無條件進位，天氣觀測用整點結束時間，ECMWF 預報在發布後 6 小時 12 分鐘才能用。切分是時間序：訓練 9/1 到 11/7，驗證 11/8 到 14，測試 11/15 到 29。");
-  const boxes = [["Raw records", "irregular TDX timestamps per station"], ["5-min grid", "a record counts from the next 5-min mark; carried ≤ 30 min"],
-    ["Features at t", "a decision every 15 min, using only data stamped ≤ t"], ["Targets at t + h", "bikes, occupancy, empty, full at h = 15 / 30 / 60 min"]];
-  const bw = 2.68, gap = (CW - 4 * bw) / 3;
-  boxes.forEach(([a, b], i) => {
-    const x = M + i * (bw + gap);
-    card(ctx, s, x, 1.65, bw, 1.45, i === 3 ? TINT : null);
-    txt(s, a, { x: x + 0.2, y: 1.8, w: bw - 0.4, h: 0.35, fontSize: 16, bold: true, color: ctx.C.text2 });
-    txt(s, b, { x: x + 0.2, y: 2.2, w: bw - 0.4, h: 0.85, fontSize: 14, color: ctx.C.text1 });
-    if (i < 3) s.addShape(ctx.pres.shapes.RIGHT_ARROW, { x: x + bw + gap / 2 - 0.16, y: 2.25, w: 0.32, h: 0.26, fill: { color: ctx.C.accent6 }, line: { color: ctx.C.accent6 }, objectName: on("arrow") });
-  });
-  const cw = (CW - 0.3) / 2;
-  [["Weather without hindsight", "Observations are stamped at the end of their hour. ECMWF forecasts become usable only 6 h 12 min after each model run, so the model sees forecasts issued 8–13 h earlier."],
-   ["Tuning without the test set", "Early stopping and the F1 thresholds use the validation week only. A row is kept only if its target time falls in the same split."]].forEach(([a, b], i) => {
+function sDataSplit(ctx, sec) {
+  const s = slide(ctx, "CONTENT", sec, "DATA, NO-LEAKAGE RULES AND SPLITS", "One year of TDX records; both models see only the past",
+    "資料改成 TDX 一整年，2.97 億筆，兩個模型都用它。取樣密度分三段：12 月到 3 月中每站每天只有 20 到 48 筆；3 月中到 8 月約 2 分鐘一筆；8 月 30 日之後每分鐘一筆。兩個模型共同的規則：一筆紀錄要等它的更新時間過了才算知道，天氣和預報也只用當下已經發布的。切分不同：LightGBM 只用每分鐘記錄的三個月，3 到 8 月拿來算站點長期特性；ST-GNN 用將近一整年訓練，10 月驗證，整個 11 月測試。");
+  const st = [["297 M", "station records, Nov 30, 2025 – Nov 29, 2026"], ["1,828", "stations on a 5-min grid"], ["9 + ECMWF", "CWA weather stations plus ECMWF forecasts"]];
+  st.forEach(([b, l], i) => stat(ctx, s, M + i * 4.1, 1.55, 3.8, b, l, { size: 28, lh: 0.4 }));
+  const D = 365, X = (d) => M + 1.55 + (CW - 1.55) * d / D, Wd = (a, b) => (CW - 1.55) * (b - a) / D;
+  const lab = (t, y) => txt(s, t, { x: M, y, w: 1.5, h: 0.42, fontSize: 13, bold: true, color: ctx.C.text2, valign: "middle" });
+  const seg = (a, b, y, fill, t, tc) => {
+    s.addShape(ctx.pres.shapes.RECTANGLE, { x: X(a), y, w: Wd(a, b) - 0.03, h: 0.42, fill: { color: fill }, line: { color: fill }, objectName: on("seg") });
+    if (t) txt(s, t, { x: X(a) + 0.08, y, w: Math.max(Wd(a, b) - 0.12, 0.3), h: 0.42, fontSize: 11.5, bold: true, color: tc || "FFFFFF", valign: "middle" });
+  };
+  // sampling density
+  lab("Recording", 2.55);
+  seg(0, 105, 2.55, "C9CED6", "Dec – mid-Mar: 20–48 rows / station / day", ctx.C.text2);
+  seg(105, 273, 2.55, "9ED6D3", "mid-Mar – Aug: a row when bikes change (~2 min)", ctx.C.text2);
+  seg(273, 365, 2.55, "5B6573", "Aug 30 on: every minute");
+  // LightGBM
+  lab("LightGBM", 3.15);
+  seg(105, 273, 3.15, "E6F3F2", "station profile (layer P)", ctx.C.accent1);
+  seg(275, 343, 3.15, HX.teal, "train"); seg(343, 350, 3.15, HX.amber); seg(350, 365, 3.15, "12263A");
+  // ST-GNN
+  lab("ST-GNN", 3.75);
+  seg(7, 305, 3.75, HX.indigo, "train  Dec 7, 2025 – Sep 30, 2026"); seg(305, 336, 3.75, HX.amber, "val"); seg(336, 365, 3.75, "12263A", "test");
+  txt(s, "Nov 30, 2025", { x: X(0), y: 4.2, w: 2, h: 0.28, fontSize: 11, color: ctx.C.accent6 });
+  txt(s, "Nov 29, 2026", { x: X(365) - 2, y: 4.2, w: 2, h: 0.28, fontSize: 11, color: ctx.C.accent6, align: "right" });
+  txt(s, [{ text: "LightGBM ", options: { bold: true, color: ctx.C.accent1 } }, { text: "train Sep 1 – Nov 7 · validation Nov 8 – 14 · test Nov 15 – 29, a decision every 15 min      " },
+    { text: "ST-GNN ", options: { bold: true, color: ctx.C.accent3 } }, { text: "validation October · test Nov 1 – 29, a forecast every 10 min" }],
+    { x: M, y: 4.5, w: CW, h: 0.32, fontSize: 12.5, color: ctx.C.text1 });
+  const cw = (CW - 0.6) / 3;
+  [["A record counts only after its update time", "Each station is put on a 5-min grid from records stamped at or before t, carried forward at most 30 min (LightGBM)."],
+   ["Weather without hindsight", "Observations count from the end of their hour; an ECMWF run is used only once it would have been published."],
+   ["Tuning on validation, not test", "Early stopping and decision cut-offs come from the validation period (some ST-GNN ensemble choices saw the test month; slide 9)."]].forEach(([a, b], i) => {
     const x = M + i * (cw + 0.3);
-    card(ctx, s, x, 3.35, cw, 1.6);
-    txt(s, a, { x: x + 0.25, y: 3.5, w: cw - 0.5, h: 0.35, fontSize: 16, bold: true, color: ctx.C.text2 });
-    txt(s, b, { x: x + 0.25, y: 3.9, w: cw - 0.5, h: 1.0, fontSize: 14, color: ctx.C.text1 });
+    card(ctx, s, x, 5.0, cw, 1.5);
+    txt(s, a, { x: x + 0.2, y: 5.1, w: cw - 0.4, h: 0.35, fontSize: 14, bold: true, color: ctx.C.text2 });
+    txt(s, b, { x: x + 0.2, y: 5.48, w: cw - 0.4, h: 0.95, fontSize: 12.5, color: ctx.C.text1 });
   });
-  txt(s, "Chronological split", { x: M, y: 5.2, w: 4, h: 0.3, fontSize: 15, bold: true, color: ctx.C.text2 });
-  const sp = [[68, ctx.C.accent1, "Train", "FFFFFF"], [7, ctx.C.accent2, "Val", "FFFFFF"], [15, ctx.C.text2, "Test", "FFFFFF"]];
-  let x = M;
-  sp.forEach(([d, col, lab, lc], i) => {
-    const w = CW * d / 90;
-    s.addShape(ctx.pres.shapes.RECTANGLE, { x, y: 5.6, w: w - 0.04, h: 0.5, fill: { color: col }, line: { color: col }, objectName: on("split") });
-    if (lab) txt(s, lab, { x: x + 0.12, y: 5.6, w: w - 0.2, h: 0.5, fontSize: 14, bold: true, color: lc, valign: "middle" });
-    x += w;
-  });
-  txt(s, [{ text: "Train ", options: { bold: true, color: ctx.C.accent1 } }, { text: "Sep 1 – Nov 7 · 11.6 M rows      " },
-    { text: "Validation ", options: { bold: true, color: ctx.C.accent2 } }, { text: "Nov 8 – 14 · 1.2 M rows      " },
-    { text: "Test ", options: { bold: true, color: ctx.C.text2 } }, { text: "Nov 15 – 29 · 2.4 M rows" }],
-    { x: M, y: 6.2, w: CW, h: 0.32, fontSize: 14, color: ctx.C.text1 });
   return s;
 }
 
 function sModel(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "WHAT IS NEW IN THE MODEL", "A new layer learns each station's habits from earlier months",
+  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · METHOD", "66 features in six layers; a new one learns each station's habits",
     "期中之後新增 P 層：用 3 月 15 日到 8 月 29 日的資料，算每一站在平日或假日、每 15 分鐘時段的平均佔用率和空站、滿站頻率。這些資料都早於訓練資料，所以不會洩漏。加入 P 之後 +60 分鐘的誤差從 2.42 降到 2.31，是所有層裡最大的一步。");
   card(ctx, s, M, 1.65, 5.95, 5.05, TINT);
   txt(s, "Layer P · station profile", { x: M + 0.3, y: 1.85, w: 5.4, h: 0.4, fontSize: 20, bold: true, color: ctx.C.text2 });
@@ -239,7 +216,7 @@ function mainCharts(ctx, s, x0, wEach, y = 1.6, h = 4.75) {
 }
 
 function sMain(ctx, sec, notes) {
-  const s = slide(ctx, "CONTENT", sec, "MAIN RESULTS · TEST SET NOV 15 – 29", "The final model beats every baseline, and the gap grows with the horizon",
+  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · RESULTS · TEST NOV 15 – 29", "The final model beats every baseline, and the gap grows with the horizon",
     notes || "主要結果：三個時距都贏所有 baseline。看得越遠贏越多，+60 分鐘車數誤差比 persistence 少 20%，空站 PR-AUC 從 0.24 到 0.42。線性模型在 +15 分鐘的 MAE 甚至輸給 persistence。");
   mainCharts(ctx, s, M, 4.75);
   const x = M + 2 * 4.75 + 0.6, w = CW - 2 * 4.75 - 0.6;
@@ -249,49 +226,27 @@ function sMain(ctx, sec, notes) {
   return s;
 }
 
-function sAblation(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "ABLATION RESULTS · M0 → M5", "Calendar, location and station habits help; weather adds nothing overall",
-    "消融實驗結果（期中只有設計）：每次加一層。分類任務上日曆和地理捷運貢獻最大；車數誤差上站點長期特性 P 最大；天氣整體是負的，鄰近站在 +60 分鐘有一點幫助。注意增益會受加入順序影響。");
+function sLayers(ctx, sec) {
+  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · WHAT EACH LAYER ADDS", "Calendar, location and station habits help; weather adds nothing overall",
+    "左邊是一層一層加上去（M0 只用歷史，到 M5 加上站點長期特性）：+60 分鐘車數誤差上，站點長期特性 P 降最多（0.11 台），日曆和地理捷運其次，天氣是負的。右邊是從 M4 拿掉一層：拿掉日曆或地理捷運，空站 PR-AUC 掉最多，代表其他層取代不了；拿掉天氣幾乎沒差。增益會受加入順序影響。");
   const L = ["Calendar", "Geo & MRT", "Weather", "Neighbors", "Station profile"];
-  chartTitle(ctx, s, M, 1.6, 7.3, "Empty-station PR-AUC gain when the layer is added", "absolute points, by horizon");
-  s.addChart(ctx.pres.charts.BAR, [
-    { name: "+15 min", labels: L, values: [0.0156, 0.0088, -0.0010, 0.0014, 0.0112] },
-    { name: "+30 min", labels: L, values: [0.0193, 0.0129, -0.0014, 0.0023, 0.0153] },
-    { name: "+60 min", labels: L, values: [0.0219, 0.0206, -0.0017, 0.0047, 0.0159] }],
-    { x: M, y: 2.2, w: 7.3, h: 4.25, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 70, chartColors: [HX.t1, HX.t2, HX.t3], valAxisLabelFormatCode: "0.000", valAxisMinVal: -0.005, valAxisMaxVal: 0.025, valAxisMajorUnit: 0.005 }) });
-  const x2 = M + 7.65, w2 = CW - 7.65;
-  chartTitle(ctx, s, x2, 1.6, w2, "Bike MAE reduction at +60 min", "bikes, higher is better");
+  chartTitle(ctx, s, M, 1.6, 5.75, "Added one at a time (M0 → M5)", "bike MAE reduction at +60 min, bikes, higher is better");
   s.addChart(ctx.pres.charts.BAR, [{ name: "MAE reduction", labels: L, values: [0.0542, 0.0621, -0.0065, 0.0053, 0.1119] }],
-    { x: x2, y: 2.2, w: w2, h: 4.25, objectName: on("chart"), ...chartBase({ barDir: "bar", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HX.teal], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", dataLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, catAxisOrientation: "maxMin", catAxisLabelPos: "low", valAxisMinVal: -0.045, valAxisMaxVal: 0.13 }) });
-  foot(ctx, s, "Each layer is added on top of the previous ones (M0 history → M1 → … → M5), same settings and split, so gains depend on the order.");
-  return s;
-}
-
-function sLoo(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "LEAVE-ONE-OUT AND FEATURE IMPORTANCE", "Calendar and location are irreplaceable; neighbors matter most at +60 min",
-    "Leave-one-out：從 M4 拿掉一層。拿掉日曆或地理捷運損失最大，代表其他層取代不了；拿掉天氣幾乎沒差。右邊是最終模型 +60 分鐘的特徵重要度：回歸以站點長期特性為主，空站和滿站分類則以歷史為主，鄰近站在滿站模型佔 27%。");
-  const L = ["Calendar", "Geo & MRT", "Weather", "Neighbors"];
-  chartTitle(ctx, s, M, 1.6, 6.0, "Empty PR-AUC lost when one layer is removed from M4", "absolute points, by horizon");
+    { x: M, y: 2.2, w: 5.75, h: 4.2, objectName: on("chart"), ...chartBase({ barDir: "bar", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HX.teal], showLegend: false, showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", dataLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: "none" }, catAxisOrientation: "maxMin", catAxisLabelPos: "low", valAxisMinVal: -0.045, valAxisMaxVal: 0.13 }) });
+  const x2 = M + 6.1, w2 = CW - 6.1;
+  const L2 = ["Calendar", "Geo & MRT", "Weather", "Neighbors"];
+  chartTitle(ctx, s, x2, 1.6, w2, "Removed one at a time from M4", "empty-station PR-AUC lost, absolute points, by horizon");
   s.addChart(ctx.pres.charts.BAR, [
-    { name: "+15 min", labels: L, values: [0.0148, 0.0065, -0.0012, 0.0014] },
-    { name: "+30 min", labels: L, values: [0.0194, 0.0098, -0.0008, 0.0023] },
-    { name: "+60 min", labels: L, values: [0.0303, 0.0159, 0.0001, 0.0047] }],
-    { x: M, y: 2.2, w: 6.0, h: 4.25, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 70, chartColors: [HX.t1, HX.t2, HX.t3], valAxisLabelFormatCode: "0.000", valAxisMinVal: -0.005, valAxisMaxVal: 0.035, valAxisMajorUnit: 0.005 }) });
-  const x2 = M + 6.35, w2 = CW - 6.35;
-  chartTitle(ctx, s, x2, 1.6, w2, "Share of split gain by layer, final model at +60 min", "Other = calendar + geo/MRT + weather");
-  const T = ["Occupancy (regression)", "Empty", "Full"];
-  s.addChart(ctx.pres.charts.BAR, [
-    { name: "History", labels: T, values: [0.284, 0.621, 0.589] },
-    { name: "Station profile", labels: T, values: [0.336, 0.122, 0.084] },
-    { name: "Neighbors", labels: T, values: [0.040, 0.181, 0.268] },
-    { name: "Other", labels: T, values: [0.340, 0.076, 0.060] }],
-    { x: x2, y: 2.2, w: w2, h: 4.25, objectName: on("chart"), ...chartBase({ barDir: "bar", barGrouping: "percentStacked", barGapWidthPct: 50, chartColors: [HX.gray, HX.teal, HX.amber, HX.indigo], showValue: true, dataLabelPosition: "ctr", dataLabelFormatCode: "0%", dataLabelColor: "FFFFFF", dataLabelFontSize: 11, catAxisOrientation: "maxMin", valAxisLabelFormatCode: "0%" }) });
-  foot(ctx, s, "Leave-one-out uses M4 (layers A–E) so each layer is tested against all the others; importance = share of total LightGBM split gain.");
+    { name: "+15 min", labels: L2, values: [0.0148, 0.0065, -0.0012, 0.0014] },
+    { name: "+30 min", labels: L2, values: [0.0194, 0.0098, -0.0008, 0.0023] },
+    { name: "+60 min", labels: L2, values: [0.0303, 0.0159, 0.0001, 0.0047] }],
+    { x: x2, y: 2.2, w: w2, h: 4.2, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 70, chartColors: [HX.t1, HX.t2, HX.t3], valAxisLabelFormatCode: "0.000", valAxisMinVal: -0.005, valAxisMaxVal: 0.035, valAxisMajorUnit: 0.005 }) });
+  foot(ctx, s, "Same settings and split for every variant; gains when adding depend on the order, which is why the right side removes one layer from all the others.");
   return s;
 }
 
 function sScen(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "SCENARIO ANALYSIS · +60 MIN", "Weather pays off only in rain; MRT areas and rush hours are hardest",
+  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · WHERE IT IS HARD (+60 MIN)", "Weather pays off only in rain; MRT areas and rush hours are hardest",
     "情境分析：下雨時段加入天氣，空站 PR-AUC 增加 0.029，是所有層中最大；晴天反而 −0.002。右表用 ROC-AUC 比較，因為 PR-AUC 會隨空站比例改變。捷運 500 公尺內和尖峰時段比較難預測。測試期只有 3 天下雨，下雨的樣本約 12 萬筆。");
   const L = ["Calendar", "Geo & MRT", "Neighbors", "Station profile", "Weather"];
   chartTitle(ctx, s, M, 1.6, 6.3, "Empty PR-AUC gain when the layer is added", "raining (rain in the last hour) vs dry");
@@ -312,28 +267,91 @@ function sScen(ctx, sec) {
 }
 
 function sGnnMethod(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "ST-GNN", "[陳鎮成] ST-GNN: one-line finding goes here",
-    "這一頁由鎮成填寫。只寫跟期中計畫不同、或實際做出來的部分。");
-  s.addShape(ctx.pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 1.65, w: CW, h: 4.95, fill: { color: "FAFBFC" }, line: { color: "B8C0CC", dashType: "dash", width: 1.25 }, rectRadius: 0.08, objectName: on("placeholder") });
-  const t = ["To be filled by 陳鎮成 (only what is new since Dec 2):", "Graph: how edges are defined (distance kNN, shared MRT, or correlation)",
-    "Temporal encoder and spatial layer actually used", "Inputs and windows: train ≤ Nov 7, validation Nov 8–14, test Nov 15–29 (same as LightGBM)",
-    "Graph ablation: GRU only (no graph) vs with graph", "Where the graph helps: new stations, dense areas, +60 min"];
-  txt(s, t.map((x, i) => ({ text: x, options: { bullet: i > 0, bold: i === 0, breakLine: i < t.length - 1 } })),
-    { x: M + 0.5, y: 2.0, w: CW - 1, h: 4.2, fontSize: 16, color: "5B6573", paraSpaceAfter: 8 });
+  const s = slide(ctx, "CONTENT", sec, "ST-GNN · METHOD", "A GRU per station, plus a graph of four relations between stations",
+    "ST-GNN 由陳鎮成負責，程式在 github.com/chester71206/youbike-gnn。每一站先用 GRU 讀過去兩小時的車數，再用關係型圖注意力，讓每一站聽四種鄰居：距離近的、同一個捷運站的、作息相似的、借還有先後關係的，每種最多 10 個。站點特性和天氣用 FiLM 調整，輸出每個時距的整數車數分布，所以同時得到中位數、p10 到 p90 區間、空站和滿站機率。資料一樣是 TDX，訓練 2025 年 12 月 7 日到 2026 年 9 月 30 日，10 月驗證，11 月測試。");
+  // pipeline, left to right
+  const steps = [["Inputs at t", "past 2 h of bikes per station, calendar, weather observations + ECMWF forecasts, station location + learned role"],
+    ["GRU encoder", "one state per station from its 5-min series"],
+    ["Relational GAT", "each station attends to its neighbours in 4 graphs"],
+    ["FiLM decoder", "station features and the forecast weather condition the output"],
+    ["Output, 5–120 min", "a distribution over the integer change in bikes → median, p10–p90, P(empty), P(full)"]];
+  const bw = 2.18, gap = (CW - 5 * bw) / 4;
+  steps.forEach(([a, b], i) => {
+    const x = M + i * (bw + gap);
+    card(ctx, s, x, 1.65, bw, 1.95, i === 2 ? TINT : null);
+    txt(s, a, { x: x + 0.15, y: 1.78, w: bw - 0.3, h: 0.35, fontSize: 15, bold: true, color: ctx.C.text2 });
+    txt(s, b, { x: x + 0.15, y: 2.18, w: bw - 0.3, h: 1.35, fontSize: 12.5, color: ctx.C.text1 });
+    if (i < 4) s.addShape(ctx.pres.shapes.RIGHT_ARROW, { x: x + bw + gap / 2 - 0.12, y: 2.5, w: 0.24, h: 0.22, fill: { color: ctx.C.accent6 }, line: { color: ctx.C.accent6 }, objectName: on("arrow") });
+  });
+  txt(s, "Four edge types · up to 10 neighbours each", { x: M, y: 3.85, w: CW, h: 0.32, fontSize: 15, bold: true, color: ctx.C.text2 });
+  const g = [["Distance", "10 nearest stations within 1.5 km"], ["Same MRT station", "stations within 500 m of the same MRT station"],
+    ["Function", "10 most similar daily occupancy profiles (training period)"], ["Flow", "one station drops while another fills 10–30 min later (lagged anti-correlation, ≤ 3 km)"]];
+  const gw = (CW - 0.9) / 4;
+  g.forEach(([a, b], i) => {
+    const x = M + i * (gw + 0.3);
+    card(ctx, s, x, 4.25, gw, 1.45);
+    txt(s, a, { x: x + 0.2, y: 4.37, w: gw - 0.4, h: 0.32, fontSize: 15, bold: true, color: ctx.C.accent1 });
+    txt(s, b, { x: x + 0.2, y: 4.72, w: gw - 0.4, h: 0.9, fontSize: 13, color: ctx.C.text1 });
+  });
+  txt(s, [{ text: "Training  ", options: { bold: true, color: ctx.C.text2 } },
+    { text: "the same TDX records (see the data slide); one model for all 1,828 stations and every horizon from 5 to 120 min" }],
+    { x: M, y: 5.95, w: CW, h: 0.4, fontSize: 13.5, color: ctx.C.text1 });
+  foot(ctx, s, "Source: github.com/chester71206/youbike-gnn (gnn/graph.py, gnn/train4.py, gnn/reports/).");
   return s;
 }
 
-function sGnnCompare(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "ST-GNN VS LIGHTGBM", "ST-GNN vs LightGBM on the same test fortnight",
-    "鎮成用同一個測試期（11/15 到 29）、同樣的指標，把 ST-GNN 欄位填上。車隊模擬用 fleet_sim.py 跑同一套設定。");
-  const hdr = ["Metric (test Nov 15–29)", "Persistence", "LightGBM final", "ST-GNN"].map((t) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: "12263A" } } }));
-  const rows = [["Bike MAE +15 / +30 / +60 min", "1.27 / 1.92 / 2.84", "1.19 / 1.69 / 2.28"], ["Empty PR-AUC +15 / +30 / +60 min", "0.461 / 0.342 / 0.240", "0.646 / 0.526 / 0.423"],
-    ["Full PR-AUC +15 / +30 / +60 min", "0.426 / 0.293 / 0.178", "0.606 / 0.474 / 0.352"], ["Fleet sim: fewer stockout minutes vs no trucks (+60 forecast)", "2.26%", "4.19%"]];
-  s.addTable([hdr, ...rows.map((r, i) => [...r, "[to fill]"].map((t, j) => ({ text: t, options: { fill: { color: i % 2 ? "FFFFFF" : "F1F4F7" }, align: j ? "center" : "left", color: j === 3 ? "8A94A6" : "1B2533", italic: j === 3, bold: j === 2 } })))],
-    { x: M, y: 1.75, w: CW, colW: [4.6, 2.4, 2.6, CW - 9.6], fontSize: 15, border: { type: "none" }, rowH: 0.62, margin: [0.06, 0.12, 0.06, 0.12], objectName: on("table") });
-  s.addShape(ctx.pres.shapes.ROUNDED_RECTANGLE, { x: M, y: 5.15, w: CW, h: 1.3, fill: { color: "FAFBFC" }, line: { color: "B8C0CC", dashType: "dash", width: 1.25 }, rectRadius: 0.08, objectName: on("placeholder") });
-  txt(s, "[陳鎮成] Takeaway: where ST-GNN wins or ties, and why (fill after running the same test period and fleet_sim.py)",
-    { x: M + 0.3, y: 5.15, w: CW - 0.6, h: 1.3, fontSize: 16, italic: true, color: "5B6573", valign: "middle" });
+function sGnnResults(ctx, sec, notes) {
+  const s = slide(ctx, "CONTENT", sec, "ST-GNN · RESULTS · TEST NOV 1 – 29", "The graph model cuts error 24% at +60 min and 33% at +120 min",
+    notes || "ST-GNN 的結果，測試期是整個 11 月、每 10 分鐘一次。單一模型 G4 和四個模型的集成都贏 persistence，看得越遠贏越多：+60 分鐘少 24%，+120 分鐘少 33%。它輸出整個車數分布，p10 到 p90 區間涵蓋 87 到 90% 的真實值，空站 PR-AUC 在 +15 分鐘是 0.644。和 LightGBM 的測試期不同，所以只比相對 persistence 的降幅：LightGBM 在 +60 分鐘是 20%。集成的選擇有一部分看過 11 月測試結果，可能略為樂觀。");
+  const HH = ["+15 min", "+30 min", "+60 min", "+120 min"];
+  chartTitle(ctx, s, M, 1.6, 9.5, "Bike count error (MAE)", "bikes, lower is better");
+  s.addChart(ctx.pres.charts.LINE, [
+    { name: "Persistence", labels: HH, values: [1.289, 1.952, 2.871, 4.113] },
+    { name: "ST-GNN G4 (single model)", labels: HH, values: [1.206, 1.692, 2.250, 2.846] },
+    { name: "ST-GNN 4-model ensemble", labels: HH, values: [1.165, 1.637, 2.173, 2.746] }],
+    { x: M, y: 2.2, w: 9.5, h: 4.15, objectName: on("chart"), ...chartBase({ chartColors: [HX.gray, HX.lgray, HX.indigo], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 7, valAxisMinVal: 1.0, valAxisMaxVal: 4.5, valAxisMajorUnit: 0.5, valAxisLabelFormatCode: "0.0" }) });
+  const x = M + 9.85, w = CW - 9.85;
+  [["−24%", "MAE at +60 min vs persistence (2.87 → 2.17); LightGBM −20% on its window"], ["87–90%", "of true counts inside the p10–p90 band"], ["0.644", "empty PR-AUC at +15 min (LightGBM 0.646, other window)"]]
+    .forEach(([b, l], i) => stat(ctx, s, x, 1.7 + i * 1.55, w, b, l, { color: ctx.C.accent3, lh: 0.8 }));
+  foot(ctx, s, "Test windows differ from LightGBM (Nov 15–29), so compare cuts against persistence, not raw MAE. The ensemble's choices partly saw the test month (ST-GNN report).");
+  return s;
+}
+
+function sGnnWhat(ctx, sec) {
+  const s = slide(ctx, "CONTENT", sec, "ST-GNN · WHAT HELPED", "New architectures stayed within ±1%; fighting overfitting cut 3.4%",
+    "鎮成的實驗：換架構都在正負 1% 以內。完全不用圖的 STID 只差 0.8%，代表圖大約只貢獻 1%；全站注意力 STAE 參數是三倍也沒贏；24 小時歷史分支少 0.9%。真正的瓶頸是過度擬合：驗證誤差在訓練中途就最低。改成整數分布輸出、正則化加權重平均、再加入 10 月資料和四個模型集成，+60 分鐘一路降到 −3.4%。後面幾個是一步一步疊上去的。");
+  const P = ["No graph (STID)  +0.8%", "Full attention (STAE)  +0.2%", "24-hour history branch  −0.9%", "Integer distribution output  −1.4%", "Regularisation + weight averaging  −2.0%", "+ October data, 4-model ensemble  −3.4%"];
+  const v = [0.008, 0.002, -0.009, -0.014, -0.020, -0.034];
+  const pick = (idx) => v.map((a, i) => (idx.includes(i) ? a : 0));
+  chartTitle(ctx, s, M, 1.6, 7.6, "Change in +60 min MAE vs the G4 single model", "negative is better; seed-to-seed noise is about ±0.3%");
+  s.addChart(ctx.pres.charts.BAR, [{ name: "Changing the architecture", labels: P, values: pick([0, 1, 2]) }, { name: "Fighting overfitting", labels: P, values: pick([3, 4, 5]) }],
+    { x: M, y: 2.2, w: 7.6, h: 4.2, objectName: on("chart"), ...chartBase({ barDir: "bar", barGrouping: "stacked", barGapWidthPct: 45, chartColors: [HX.gray, HX.indigo], catAxisOrientation: "maxMin", catAxisLabelPos: "low", valAxisLabelFormatCode: "0%", valAxisMinVal: -0.04, valAxisMaxVal: 0.01, valAxisMajorUnit: 0.01 }) });
+  const x = M + 7.95, w = CW - 7.95;
+  const f = [["The graph is worth about 1%", "a model with no graph at all (STID) is only 0.3–1.3% worse than G4 across horizons"],
+    ["Bigger is not better", "full attention over all 1,828 stations has 3× the parameters and only ties G4"],
+    ["Overfitting was the bottleneck", "validation error bottomed out mid-training; regularisation, weight averaging, newer data and ensembling each help and add up"]];
+  f.forEach(([a, b], i) => {
+    const y = 1.7 + i * 1.6;
+    badge(ctx, s, x, y, i + 1);
+    txt(s, a, { x: x + 0.55, y: y - 0.02, w: w - 0.55, h: 0.35, fontSize: 15, bold: true, color: ctx.C.text2 });
+    txt(s, b, { x: x + 0.55, y: y + 0.36, w: w - 0.55, h: 1.15, fontSize: 13.5, color: ctx.C.text1 });
+  });
+  foot(ctx, s, "From the ST-GNN reports (Dec 15): the last three bars build on one another; the first three are separate runs (2 seeds for STID and the 24-hour branch).");
+  return s;
+}
+
+function sGnnDiag(ctx, sec) {
+  const s = slide(ctx, "CONTENT", sec, "ST-GNN · WHERE THE ERROR IS", "What is left: rush-hour surges at big stations, not operator trucks",
+    "鎮成的誤差診斷（G4，11 月）：+15 分鐘有 44% 的情況車數完全沒變，照抄現況在這些情況是零誤差，所以模型只贏一點；把預測四捨五入成整數就從 1.206 降到 1.186。一次變 6 台以上的跳動只佔 2.2% 的情況，卻佔 +15 分鐘 14% 的誤差；它們跟著通勤尖峰走，早上 8 點和下午 5 點最多，多半是大站的人潮，不是補車。比較像補車的孤立跳動只佔 3.7 到 8.8% 的誤差。各站誤差和柱數的相關係數 0.76。");
+  const hrs = Array.from({ length: 24 }, (_, i) => String(i));
+  chartTitle(ctx, s, M, 1.6, 7.6, "Jumps of 6+ bikes in 5 min, per day, by hour", "whole city, November");
+  s.addChart(ctx.pres.charts.BAR, [{ name: "jumps per day", labels: hrs, values: [89, 50, 17, 60, 63, 32, 33, 282, 379, 263, 175, 128, 166, 174, 153, 167, 279, 375, 361, 251, 183, 129, 103, 123] }],
+    { x: M, y: 2.2, w: 7.6, h: 4.2, objectName: on("chart"), ...chartBase({ barDir: "col", barGapWidthPct: 30, chartColors: [HX.indigo], showLegend: false, valAxisLabelFormatCode: "0", valAxisMinVal: 0, valAxisMaxVal: 400, valAxisMajorUnit: 100, catAxisLabelFontSize: 10 }) });
+  const x = M + 7.95, w = CW - 7.95;
+  [["44%", "of +15 min cases do not change at all; rounding to whole bikes alone cuts MAE 1.206 → 1.186"],
+   ["2% → 14%", "jumps of 6+ bikes are 2.2% of +15 min cases but 14% of the error; they peak at 8:00 and 17:00"],
+   ["3.7–8.8%", "of the error comes from isolated, truck-like jumps (+15 to +120 min)"]].forEach(([b, l], i) => stat(ctx, s, x, 1.7 + i * 1.55, w, b, l, { color: ctx.C.accent3, size: 28, lh: 0.8 }));
+  foot(ctx, s, "A station's error correlates 0.76 with its number of docks: the biggest errors sit at 99-dock stations by MRT exits and universities (ST-GNN diagnosis, Dec 15).");
   return s;
 }
 
@@ -359,18 +377,17 @@ function sTopK(ctx, sec) {
 }
 
 function fleetChart(ctx, s, x, y, w, h) {
-  const P = ["Persistence", "LightGBM +15", "LightGBM +30", "LightGBM +60", "Oracle +15", "Oracle +30", "Oracle +60"];
-  const v = [0.0226, 0.0293, 0.0360, 0.0419, 0.0334, 0.0391, 0.0407];
-  const pick = (idx) => v.map((a, i) => (idx.includes(i) ? a : 0));
+  // station-minutes prevented vs no trucks, 40 scenes (results/tables/fleet_summary_FINAL.csv), in thousands
   s.addChart(ctx.pres.charts.BAR, [
-    { name: "Persistence", labels: P, values: pick([0]) }, { name: "LightGBM final", labels: P, values: pick([1, 2, 3]) },
-    { name: "Oracle (same rule, true future)", labels: P, values: pick([4, 5, 6]) }],
-    { x, y, w, h, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "stacked", barGapWidthPct: 45, chartColors: [HX.gray, HX.teal, HX.indigo], showValue: true, dataLabelPosition: "inEnd", dataLabelFormatCode: "0.00%;-0.00%;;", dataLabelColor: "FFFFFF", dataLabelFontSize: 11, valAxisLabelFormatCode: "0%", valAxisMaxVal: 0.05, valAxisMajorUnit: 0.01, catAxisLabelFontSize: 11 }) });
+    { name: "Reacting to bikes now (persistence)", labels: ["Out of bikes (can't rent)", "No free dock (can't return)"], values: [2.475, 23.35] },
+    { name: "LightGBM +60 forecast", labels: ["Out of bikes (can't rent)", "No free dock (can't return)"], values: [17.155, 30.65] },
+    { name: "Oracle (same rule, true future)", labels: ["Out of bikes (can't rent)", "No free dock (can't return)"], values: [16.985, 29.465] }],
+    { x, y, w, h, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 55, chartColors: [HX.gray, HX.teal, HX.indigo], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisLabelFormatCode: "0", valAxisMinVal: 0, valAxisMaxVal: 35, valAxisMajorUnit: 5 }) });
 }
 
 function sFleet(ctx, sec, notes) {
-  const s = slide(ctx, "CONTENT", sec, "REBALANCING VALUE ② · FLEET SIMULATION", "Same 10 trucks, 1.85× the benefit when dispatch follows the forecast",
-    notes || "補車評估二：沿用組員的 Greedy 車隊模擬，10 台車重播真實站況，只有預測來源不同。用 +60 分鐘預測派車，空站加滿站的時間比不派車少 4.19%，persistence 只少 2.26%，是 1.85 倍，40 場贏 33 場。Oracle 是同一個 Greedy 規則加上真實未來，但 Greedy 不是最佳解，所以 Oracle 不是上限。");
+  const s = slide(ctx, "CONTENT", sec, "REBALANCING VALUE ② · FLEET SIMULATION", "Same 10 trucks, 6.9× the out-of-bikes time prevented",
+    notes || "補車評估二：沿用組員的 Greedy 車隊模擬，10 台車重播真實站況，只有預測來源不同。老師在意的是借不到車，所以把空站和滿站分開看。沒派車時 40 場共有 82.8 萬個空站分鐘。看當下車數派車只少了 2,475，而且 40 場裡有 19 場比不派車還多；用 +60 分鐘預測派車少了 17,155，是 6.9 倍，40 場贏 32 場。空站加滿站一起看是 1.85 倍。這是重播：空站時借不到車就離開的人不在資料裡，所以效益是上限估計。Oracle 是同一個 Greedy 規則加真實未來，不是上限。");
   card(ctx, s, M, 1.65, 4.25, 4.85, TINT);
   txt(s, "Replay setup", { x: M + 0.25, y: 1.8, w: 3.8, h: 0.35, fontSize: 17, bold: true, color: ctx.C.text2 });
   const b = ["10 trucks × 20 bikes, 20 km/h, road factor 1.3", "Handling 2 min + 0.5 min per bike; trips ≤ 30 min; ≤ 150 km per scene",
@@ -378,30 +395,31 @@ function sFleet(ctx, sec, notes) {
     "40 scenes: 15 test days × 07:00 / 12:00 / 17:00 (3.5 h each), less 5 with data gaps", "Only the forecast differs between policies"];
   txt(s, b.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < b.length - 1 } })), { x: M + 0.25, y: 2.25, w: 3.8, h: 4.15, fontSize: 14, color: ctx.C.text1, paraSpaceAfter: 6 });
   const x2 = M + 4.55, w2 = CW - 4.55;
-  chartTitle(ctx, s, x2, 1.6, w2, "Fewer station-minutes empty or full than with no trucks", "all 40 scenes");
+  chartTitle(ctx, s, x2, 1.6, w2, "Station-minutes prevented vs no trucks, thousands", "all 40 scenes; without trucks: 827.9 k out of bikes, 313.0 k no free dock");
   fleetChart(ctx, s, x2, 2.15, w2, 3.25);
   const sw = (w2 - 0.4) / 3;
-  [["1.85×", "persistence's benefit: 4.19% vs 2.26%"], ["33 / 40", "scenes where LightGBM +60 beats persistence"], ["4.6% vs 1.5%", "07:00 peak: LightGBM +60 vs persistence"]]
+  [["6.9×", "out-of-bikes time prevented vs reacting (17,155 vs 2,475)"], ["32 / 40", "scenes with less out-of-bikes time than reacting"], ["1.85×", "empty + full together (4.19% vs 2.26% of no-truck time)"]]
     .forEach(([bg, l], i) => stat(ctx, s, x2 + i * (sw + 0.2), 5.5, sw, bg, l, { size: 26, lh: 0.5 }));
-  foot(ctx, s, "Oracle = the same greedy rule fed the true future. Greedy is a heuristic, so the oracle is a reference point, not a ceiling.");
+  foot(ctx, s, "Upper estimate: riders turned away at empty stations are not in the data. Oracle = same greedy rule with the true future, a reference point, not a ceiling.");
   return s;
 }
 
 function sConclude(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "DEMO AND CONCLUSIONS", "Forecasts that riders and rebalancing crews can act on",
-    "Demo 是測試日的重播網頁：先看預測，再揭曉實際結果，還有 A 到 B 行程檢查、派車名單和調度車動畫。結論三點，限制兩點。");
-  s.addImage({ path: path.join(IMG, "demo_main.png"), x: M, y: 1.65, w: 6.55, h: 6.55 * 1696 / 2680, objectName: on("demo") });
-  txt(s, "Replay web page on held-out test days: the forecast is shown first, then “Reveal actual”; trip check A → B, dispatch list, fleet animation.",
-    { x: M, y: 5.88, w: 6.55, h: 0.7, fontSize: 12, color: "5B6573" });
-  const x = M + 6.9, w = CW - 6.9;
-  txt(s, "What we found", { x, y: 1.65, w, h: 0.35, fontSize: 18, bold: true, color: ctx.C.text2 });
-  const f = ["Context beyond past counts helps: calendar, location and station habits cut +60 min bike error from 2.53 (history only) to 2.28",
-    "Weather is not a general signal: it helps only when it rains (+0.029 empty PR-AUC)",
-    "Better forecasts give better dispatch: the same 10 trucks reach 1.85× persistence's benefit, and looking further ahead helps most"];
-  f.forEach((t, i) => { badge(ctx, s, x, 2.15 + i * 1.05, i + 1); txt(s, t, { x: x + 0.6, y: 2.12 + i * 1.05, w: w - 0.6, h: 0.95, fontSize: 14, color: ctx.C.text1 }); });
-  txt(s, "Limits", { x, y: 5.4, w, h: 0.35, fontSize: 18, bold: true, color: ctx.C.text2 });
-  const l = ["Replayed history already contains the operator's own rebalancing", "Demand lost at empty stations is not observed: effects are in station-minutes, not riders"];
-  txt(s, l.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < l.length - 1 } })), { x, y: 5.8, w, h: 0.9, fontSize: 14, color: ctx.C.text1, paraSpaceAfter: 4 });
+  const s = slide(ctx, "CONTENT", sec, "DEMO AND CONCLUSIONS", "One forecast, two users: riders and the dispatch center",
+    "Demo 網頁重播測試日，同一個模型分成兩個分頁。騎乘者：輸入出發地和目的地，推薦借車站和還車站，最近的站可能空時給備援站。調度中心：預警名單、卡車任務、少掉多少空站時間、單站有無卡車的對照。三個結論和限制在下方。");
+  const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
+  [["demo_rider.png", "Rider: type From and To; the nearest station has a 44% chance of running empty, so the page suggests the next exit (Reveal: it did run empty)"],
+   ["demo_ops.png", "Dispatch center: warning list (Reveal: 19 / 20 ran out vs 10 / 20 for fewest-bikes-now), truck jobs and routes on the map"]].forEach(([f, cap], i) => {
+    const x = M + i * (iw + 0.3);
+    s.addImage({ path: path.join(IMG, f), x, y: 1.6, w: iw, h: ih, objectName: on("demo") });
+    txt(s, cap, { x, y: 1.65 + ih, w: iw, h: 0.5, fontSize: 11.5, color: "5B6573" });
+  });
+  const y0 = 2.3 + ih, cw = (CW - 0.6) / 3;
+  const f = ["Context beyond past counts helps: calendar, location and station habits cut +60 min error from 2.53 to 2.28 bikes; weather helps only in rain",
+    "A graph model lands in the same place: ST-GNN cuts +60 min error 22–24% vs persistence, the graph itself about 1%",
+    "Forecasts pay off in dispatch: the same 10 trucks prevent 6.9× the out-of-bikes time of reacting to the current count"];
+  f.forEach((t, i) => { const x = M + i * (cw + 0.3); badge(ctx, s, x, y0, i + 1); txt(s, t, { x: x + 0.55, y: y0 - 0.03, w: cw - 0.55, h: 1.05, fontSize: 13, color: ctx.C.text1 }); });
+  foot(ctx, s, "Limits: a replay that already contains the operator's own rebalancing; riders turned away at empty stations are unseen, so benefits are in station-minutes and an upper estimate.", 6.62);
   return s;
 }
 
@@ -409,10 +427,10 @@ function sWork(ctx, sec) {
   const s = slide(ctx, "CONTENT", sec, "WORK DISTRIBUTION", "Work distribution",
     "分工頁：每位組員填自己負責的部分。");
   const hdr = ["Member", "Student ID", "Main contribution"].map((t) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: "12263A" } } }));
-  const work = { "陳鎮成": "ST-GNN model [details to fill]" };
+  const work = { "陳鎮成": "ST-GNN: station graph (4 relations), GRU + relational GAT, experiments and error diagnosis" };
   s.addTable([hdr, ...MEMBERS.map(([n, id], i) => [n, id, work[n] || "[to fill]"].map((t, j) => ({ text: t, options: { fill: { color: i % 2 ? "FFFFFF" : "F1F4F7" }, color: j === 2 && !work[n] ? "8A94A6" : "1B2533", italic: j === 2 && !work[n] } })))],
     { x: M, y: 1.75, w: CW, colW: [2.2, 2.2, CW - 4.4], fontSize: 16, border: { type: "none" }, rowH: 0.72, margin: [0.06, 0.15, 0.06, 0.15], objectName: on("table") });
-  txt(s, "Work areas: data collection and processing · feature engineering · LightGBM, ablation and demo · ST-GNN · rebalancing evaluation · slides and video",
+  txt(s, "Work areas: data collection and processing · feature engineering · LightGBM, ablation, rebalancing evaluation and demo · ST-GNN · slides and video",
     { x: M, y: 6.25, w: CW, h: 0.35, fontSize: 13, color: "5B6573" });
   return s;
 }
@@ -424,17 +442,22 @@ function sRefs(ctx, sec) {
     "Central Weather Administration. CODiS climate observation data service: hourly station observations.",
     "Open-Meteo. Historical forecast API (ECMWF IFS).",
     "Taipei City Government. data.taipei open data: MRT stations.",
-    "OpenStreetMap contributors. Street and river base map used in the demo (ODbL)."];
-  txt(s, r.map((t, i) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < r.length - 1 } })), { x: M, y: 1.7, w: CW, h: 4.8, fontSize: 14, color: ctx.C.text1, paraSpaceAfter: 10 });
+    "OpenStreetMap contributors. Street and river base map, and Nominatim place search, used in the demo (ODbL).",
+    "Cho, K., van Merriënboer, B., Gulcehre, C., et al. (2014). Learning phrase representations using RNN encoder–decoder for statistical machine translation. EMNLP.",
+    "Veličković, P., Cucurull, G., Casanova, A., Romero, A., Liò, P., & Bengio, Y. (2018). Graph attention networks. ICLR.",
+    "Perez, E., Strub, F., de Vries, H., Dumoulin, V., & Courville, A. (2018). FiLM: Visual reasoning with a general conditioning layer. AAAI.",
+    "Shao, Z., Zhang, Z., Wang, F., Wei, W., & Xu, Y. (2022). Spatial-temporal identity: A simple yet effective baseline for multivariate time series forecasting. CIKM.",
+    "ST-GNN code and experiment reports: github.com/chester71206/youbike-gnn. LightGBM, rebalancing and demo code: github.com/yhtsai22/BigData_Final."];
+  txt(s, r.map((t, i) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < r.length - 1 } })), { x: M, y: 1.65, w: CW, h: 5.2, fontSize: 12, color: ctx.C.text1, paraSpaceAfter: 5 });
   return s;
 }
 
 // ---------- demo-session-only slides
 function dSince(ctx, sec) {
   const s = slide(ctx, "CONTENT", sec, "SINCE THE DEC 2 PROGRESS UPDATE", "Since Dec 2, in four numbers",
-    "開場 30 秒：期中之後做了什麼。資料從三週變成一整年；+60 分鐘的誤差比 persistence 少 20%；空站偵測 PR-AUC 從 0.24 到 0.42；依老師建議做的補車模擬，效益是 persistence 的 1.85 倍。");
+    "開場 30 秒：期中之後做了什麼。資料從三週變成一整年；+60 分鐘的誤差比 persistence 少 20%，ST-GNN 也到同一個水準；依老師建議做的補車模擬，同樣 10 台卡車，用預測派車少掉的借不到車時間是看當下車數派車的 6.9 倍。");
   const st = [["297 M", "station records, one full year (TDX), replacing 3 weeks of self-collected data"], ["−20%", "bike count error at +60 min vs persistence (2.84 → 2.28 bikes)"],
-    ["0.42", "empty-station PR-AUC at +60 min (persistence: 0.24)"], ["1.85×", "rebalancing benefit vs persistence with the same 10 trucks (instructor's request)"]];
+    ["2 models", "LightGBM and an ST-GNN on a station graph both cut +60 min error by 20–24%"], ["6.9×", "out-of-bikes time prevented vs reacting to the current count, same 10 trucks (instructor's request)"]];
   const w = (CW - 0.9) / 4;
   st.forEach(([b, l], i) => {
     const x = M + i * (w + 0.3);
@@ -447,48 +470,50 @@ function dSince(ctx, sec) {
 }
 
 function dDemo(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "LIVE DEMO", "Replaying held-out test days: forecast first, then the truth",
-    "這頁切到網頁現場操作。順序：選 11/24、拖到早上 8 點、看 +60 分鐘紅點；按 Reveal 揭曉；行程檢查 臺北車站到中正紀念堂；最後切換 Persistence 和 LightGBM 的車隊動畫。網頁要事先在本機開好，不依賴網路。");
-  s.addImage({ path: path.join(IMG, "demo_main.png"), x: M, y: 1.65, w: 7.6, h: 7.6 * 1696 / 2680, objectName: on("demo") });
-  const x = M + 7.95, w = CW - 7.95;
-  const st = [["Pick a day and time", "Nov 24 (workday, rain) at 08:00, look ahead +60 min: red = likely empty, blue = likely full"],
-    ["Reveal actual", "See which stations really ran out, and score the dispatch list against the fewest-bikes baseline"],
-    ["Trip check A → B", "Taipei Main Station → CKS Memorial Hall: bikes at A and docks at B at arrival"],
-    ["Fleet simulation", "Switch Persistence ↔ LightGBM +60 and watch the trucks' routes and the stockout curve"]];
+  const s = slide(ctx, "CONTENT", sec, "LIVE DEMO", "One forecast, two users: riders and the dispatch center",
+    "這頁切到網頁現場操作（本機 python -m http.server，網址加 ?preset=1 和 ?preset=3）。騎乘者：劍南路到大直，19:15，最近的站 44% 會空，系統改推隔壁出口，按 Reveal 真的空了；說明區講一句準確度。調度中心：週二 18:00，預警名單 Reveal 後 20 站有 19 站真的空，看當下車數只有 10 站；卡車任務和路線；17:00 到 20:30 用預測派車少了 515 個空站分鐘，看當下派車反而多 70；最後點一站看有無卡車的對照。");
+  const iw = 5.0, ih = iw * 1335 / 2760;
+  s.addImage({ path: path.join(IMG, "demo_rider.png"), x: M, y: 1.6, w: iw, h: ih, objectName: on("demo") });
+  s.addImage({ path: path.join(IMG, "demo_ops.png"), x: M, y: 1.75 + ih, w: iw, h: ih, objectName: on("demo") });
+  const x = M + iw + 0.4, w = CW - iw - 0.4;
+  const st = [["Rider · Tue 19:15, MRT Jiannan Rd → Dazhi", "The nearest station has a 44% chance of running empty, so the page suggests the next exit, 26 m further. Reveal: it did run empty"],
+    ["How accurate, in plain words", "+15 min: off by 1.19 bikes on average; a run-empty warning comes true 39% of the time, 17× the base rate"],
+    ["Dispatch center · Tue 18:00", "Warning list: 19 / 20 stations really ran out vs 10 / 20 for fewest-bikes-now; truck jobs and routes on the map"],
+    ["Did it help?", "17:00–20:30: forecast-driven trucks prevent 515 out-of-bikes station-minutes, reacting adds 70; one station with and without trucks"]];
   st.forEach(([a, b], i) => {
     const y = 1.65 + i * 1.22;
     badge(ctx, s, x, y, i + 1);
-    txt(s, a, { x: x + 0.6, y: y - 0.02, w: w - 0.6, h: 0.35, fontSize: 16, bold: true, color: ctx.C.text2 });
-    txt(s, b, { x: x + 0.6, y: y + 0.35, w: w - 0.6, h: 0.85, fontSize: 14, color: ctx.C.text1 });
+    txt(s, a, { x: x + 0.6, y: y - 0.02, w: w - 0.6, h: 0.35, fontSize: 15, bold: true, color: ctx.C.text2 });
+    txt(s, b, { x: x + 0.6, y: y + 0.35, w: w - 0.6, h: 0.85, fontSize: 13.5, color: ctx.C.text1 });
   });
   return s;
 }
 
 function dFleet(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "REBALANCING VALUE", "Same 10 trucks, 1.85× the benefit when dispatch follows the forecast",
-    "補車效益：派車名單 K=50 時找到的空站分鐘是 persistence 的 1.7 倍；車隊模擬效益是 1.85 倍，40 場贏 33 場。Oracle 不是上限，因為 Greedy 規則本身不是最佳解。");
-  chartTitle(ctx, s, M, 1.6, 7.9, "Fleet replay: fewer station-minutes empty or full than with no trucks", "10 trucks × 20 bikes, 40 scenes on test days; only the forecast differs");
+  const s = slide(ctx, "CONTENT", sec, "REBALANCING VALUE", "Same 10 trucks, 6.9× the out-of-bikes time prevented",
+    "補車效益：把空站（借不到車）和滿站（還不了車）分開。看當下車數派車幾乎救不到空站，40 場裡 19 場比不派車還多；用 +60 分鐘預測派車少了 17,155 個空站分鐘，是 6.9 倍，40 場贏 32 場。派車名單 K=50 找到的空站分鐘是 persistence 的 1.7 倍。這是重播，空站時離開的人看不到，所以是上限估計。");
+  chartTitle(ctx, s, M, 1.6, 7.9, "Station-minutes prevented vs no trucks, thousands", "10 trucks × 20 bikes, 40 scenes on test days; only the forecast differs");
   fleetChart(ctx, s, M, 2.2, 7.9, 4.25);
   const x = M + 8.3, w = CW - 8.3;
-  [["1.85×", "persistence's benefit (4.19% vs 2.26%), winning 33 of 40 scenes"], ["1.7×", "empty minutes found by a 50-station dispatch list vs persistence (22.6% vs 13.5%)"],
-   ["≈ oracle", "LightGBM +60 matches the same greedy rule fed the true future (4.07%)"]].forEach(([b, l], i) => stat(ctx, s, x, 1.75 + i * 1.6, w, b, l, { lh: 0.85 }));
-  foot(ctx, s, "Oracle = the same greedy rule with the true future; greedy is a heuristic, so the oracle is a reference point, not a ceiling.");
+  [["6.9×", "out-of-bikes time prevented vs reacting (17,155 vs 2,475 station-min), 32 of 40 scenes"], ["19 / 40", "scenes where reacting to the current count leaves more out-of-bikes time than no trucks"],
+   ["1.7×", "empty minutes found by a 50-station warning list vs persistence (22.6% vs 13.5%)"]].forEach(([b, l], i) => stat(ctx, s, x, 1.75 + i * 1.6, w, b, l, { lh: 0.85 }));
+  foot(ctx, s, "Upper estimate: riders turned away at empty stations are not in the data. Oracle = same greedy rule with the true future, a reference point, not a ceiling.");
   return s;
 }
 
 function dTake(ctx, sec) {
-  const s = slide(ctx, "DARK", sec, "TAKEAWAYS", "Context helps, weather only in rain, and forecasts pay off in dispatch",
+  const s = slide(ctx, "DARK", sec, "TAKEAWAYS", "Context helps, a graph adds little, and forecasts pay off in dispatch",
     "收尾：三個結論。接著開放問答。");
   const t = ["Calendar, location and station habits cut +60 min bike error from 2.53 (history only) to 2.28",
-    "Weather helps only when it rains (+0.029 empty PR-AUC); on dry days it adds nothing",
-    "Dispatching on the +60 min forecast gives 1.85× persistence's benefit with the same trucks"];
+    "ST-GNN lands in the same place (−22 to −24% at +60 min); the graph itself adds about 1%",
+    "Dispatching on the +60 min forecast prevents 6.9× the out-of-bikes time of reacting, with the same trucks"];
   txt(s, t.map((x, i) => ({ text: x, options: { bullet: { type: "number" }, breakLine: i < t.length - 1 } })), { x: 0.8, y: 4.0, w: 11.7, h: 2.4, fontSize: 18, color: "FFFFFF", paraSpaceAfter: 12 });
   return s;
 }
 
 function dBackup(ctx, sec) {
   const s = slide(ctx, "DARK", sec, "BACKUP", "Backup slides for Q&A");
-  s.addText("No-leakage rules · ablation · scenarios · dispatch lists", { placeholder: "sub" });
+  s.addText("Data and splits · LightGBM method, layers, scenarios · ST-GNN method, what helped, error · dispatch lists", { placeholder: "sub" });
   return s;
 }
 
@@ -500,17 +525,17 @@ async function buildVideo() {
   sTitle(ctx, "Opening", "FINAL PRESENTATION · BIG DATA ANALYTICS · FALL 2026", "Forecasts, ablations and rebalancing value: what we built since Dec 2",
     "第 1 頁：題目、組別、組員。");
   sSinceDec2(ctx, "Opening");
-  p.addSection({ title: "Data and model" });
-  sData(ctx, "Data and model"); sLeakage(ctx, "Data and model"); sModel(ctx, "Data and model");
-  p.addSection({ title: "LightGBM results" });
-  sMain(ctx, "LightGBM results"); sAblation(ctx, "LightGBM results"); sLoo(ctx, "LightGBM results"); sScen(ctx, "LightGBM results");
+  p.addSection({ title: "Data" });
+  sDataSplit(ctx, "Data");
+  p.addSection({ title: "LightGBM" });
+  sModel(ctx, "LightGBM"); sMain(ctx, "LightGBM"); sLayers(ctx, "LightGBM"); sScen(ctx, "LightGBM");
   p.addSection({ title: "ST-GNN" });
-  sGnnMethod(ctx, "ST-GNN"); sGnnCompare(ctx, "ST-GNN");
+  sGnnMethod(ctx, "ST-GNN"); sGnnResults(ctx, "ST-GNN"); sGnnWhat(ctx, "ST-GNN"); sGnnDiag(ctx, "ST-GNN");
   p.addSection({ title: "Rebalancing" });
   sTopK(ctx, "Rebalancing"); sFleet(ctx, "Rebalancing");
   p.addSection({ title: "Closing" });
   sConclude(ctx, "Closing"); sWork(ctx, "Closing"); sRefs(ctx, "Closing");
-  const f = `${OUT}/Project_G6.pptx`;
+  const f = `${OUT}/Project_G6${process.env.SUFFIX || ""}.pptx`;
   await p.writeFile({ fileName: f });
   await applyTheme(f, THEME);
   console.log("wrote", f);
@@ -523,13 +548,14 @@ async function buildDemo() {
   sTitle(ctx, "Talk (5 min)", "DEMO SESSION · DEC 23, 2026", "What we built since the Dec 2 progress update", "開場：題目、組別、組員。");
   dSince(ctx, "Talk (5 min)");
   sMain(ctx, "Talk (5 min)", "結果一分鐘：三個時距都贏 baseline，越遠贏越多。+60 分鐘誤差少 20%，空站 PR-AUC 0.24 到 0.42。");
+  sGnnResults(ctx, "Talk (5 min)", "ST-GNN 一分鐘：鎮成的圖模型在自己的測試期（整個 11 月）比 persistence 少 24%（+60 分鐘）、33%（+120 分鐘），還給出預測區間。換架構都在 ±1% 內，圖本身大約 1%，真正有效的是處理過度擬合。兩邊測試期不同，所以比相對 persistence 的降幅。");
   dDemo(ctx, "Talk (5 min)");
   dFleet(ctx, "Talk (5 min)");
   dTake(ctx, "Talk (5 min)");
   p.addSection({ title: "Backup" });
   dBackup(ctx, "Backup");
-  sLeakage(ctx, "Backup"); sAblation(ctx, "Backup"); sLoo(ctx, "Backup"); sScen(ctx, "Backup"); sTopK(ctx, "Backup");
-  const f = `${OUT}/G6_demo_session.pptx`;
+  sDataSplit(ctx, "Backup"); sModel(ctx, "Backup"); sLayers(ctx, "Backup"); sScen(ctx, "Backup"); sGnnMethod(ctx, "Backup"); sGnnWhat(ctx, "Backup"); sGnnDiag(ctx, "Backup"); sTopK(ctx, "Backup");
+  const f = `${OUT}/G6_demo_session${process.env.SUFFIX || ""}.pptx`;
   await p.writeFile({ fileName: f });
   await applyTheme(f, THEME);
   console.log("wrote", f);
