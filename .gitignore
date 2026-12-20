@@ -17,3 +17,5 @@ lgbm_aligned/results/
 lgbm_aligned/work/
 rebalancing_lgbm/work/
 rebalancing_lgbm/work_prepare_log.txt
+lgbm/demo/data_v1/
+slides/*.report.txt

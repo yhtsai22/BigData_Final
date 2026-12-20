@@ -53,15 +53,17 @@ if abl is not None:
              ("M4", "M5", "Station profile")]
     loo = [("M4-B", "Calendar"), ("M4-C", "Geo & MRT"), ("M4-D", "Weather"), ("M3", "Neighbors")]
     g = lambda m, h, task, col: a[(a.model == m) & (a.h == h) & (a.task == task)][col].iloc[0]
+    need = {"M0", "M1", "M2", "M3", "M4", "M5", "M4-B", "M4-C", "M4-D"}
+    hs = [h for h in sorted(a.h.unique()) if need <= set(a[(a.h == h)].groupby("model").task.nunique().loc[lambda x: x == 3].index)]
     rows = []
-    for h in sorted(a.h.unique()):
+    for h in hs:
         for prev, cur, name in steps:
             rows.append(dict(h=h, layer=name, mae_reduction=g(prev, h, "reg", "mae_bikes") - g(cur, h, "reg", "mae_bikes"),
                              empty_pr_auc_gain=g(cur, h, "empty", "pr_auc") - g(prev, h, "empty", "pr_auc"),
                              full_pr_auc_gain=g(cur, h, "full", "pr_auc") - g(prev, h, "full", "pr_auc")))
     table(pd.DataFrame(rows), "ablation_steps", "Layer added (M0 → M5)", "mae_reduction > 0 and gains > 0 mean the layer helps.")
     rows = []
-    for h in sorted(a.h.unique()):
+    for h in hs:
         for m, name in loo:
             rows.append(dict(h=h, layer_removed=name,
                              mae_increase=g(m, h, "reg", "mae_bikes") - g("M4", h, "reg", "mae_bikes"),
@@ -97,7 +99,7 @@ d["e_per"] = (d.bikes_t - d[f"y_bikes_h{h}"]).abs()
 hr = d.minute_of_day // 60
 rush = (d.is_offday == 0) & (((hr >= 7) & (hr < 10)) | ((hr >= 17) & (hr < 20)))
 scen = {"all": np.ones(len(d), bool), "MRT within 500 m": (d.geo_mrt_distance_m <= 500).to_numpy(),
-        "no MRT within 500 m": (d.geo_mrt_distance_m > 500).to_numpy(), "rush hour (7-10, 17-20)": rush.to_numpy(),
+        "no MRT within 500 m": (d.geo_mrt_distance_m > 500).to_numpy(), "rush hour 7-10 & 17-20": rush.to_numpy(),
         "off-peak": (~rush).to_numpy(), "raining (last hour)": (d.obs_rain_1h > 0).to_numpy(),
         "dry": (d.obs_rain_1h.fillna(0) == 0).to_numpy(), "workday": (d.is_offday == 0).to_numpy(),
         "off-day": (d.is_offday == 1).to_numpy()}

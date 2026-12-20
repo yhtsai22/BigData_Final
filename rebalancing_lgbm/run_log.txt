@@ -1,0 +1,90 @@
+nov01_17
+nov01_07
+nov02_07
+nov01_12
+nov02_12
+nov02_17
+nov03_12
+nov03_07
+nov03_17
+nov04_12
+nov04_07
+nov04_17
+nov05_12
+nov05_07
+nov05_17
+nov06_07
+nov06_12
+nov06_17
+nov07_07
+nov07_12
+nov07_17
+nov08_07
+nov08_12
+nov08_17
+nov09_07
+nov09_12
+nov09_17
+nov10_07
+nov10_12
+nov10_17
+nov11_12
+nov11_07
+nov11_17
+nov12_07
+nov12_12
+nov12_17
+nov13_07
+nov13_12
+nov13_17
+nov14_07
+nov14_17
+nov14_12
+nov15_07
+nov15_12
+nov15_17
+nov16_12
+nov16_07
+nov16_17
+nov17_12
+nov17_07
+nov17_17
+nov18_07
+nov18_12
+nov20_07
+nov20_12
+nov21_07
+nov20_17
+nov21_17
+nov21_12
+nov22_07
+nov22_17
+nov22_12
+nov23_07
+nov23_12
+nov24_07
+nov23_17
+nov24_12
+nov24_17
+nov26_07
+nov25_17
+nov26_12
+nov26_17
+nov27_12
+nov27_07
+nov27_17
+nov28_07
+nov28_12
+nov28_17
+nov29_07
+nov29_12
+nov29_17
+check vs team combined.csv: 162 rows, 0 differ
+         empty_minutes  full_minutes    total        km
+policy                                                 
+L120           1750623        528949  2279572  12134.15
+L15            1749391        529493  2278884  12132.93
+L30            1747909        522702  2270611  12135.43
+L60            1745632        523326  2268958  12134.29
+current        1755048        530769  2285817  12114.73
+history        1797875        615573  2413448      0.00

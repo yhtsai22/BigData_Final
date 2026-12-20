@@ -260,7 +260,7 @@ function aLgbResults(ctx, sec, notes) {
 
 // ---------- 6 LightGBM ablation table
 function aLgbAblation(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · ABLATION" + PV, "Calendar, location and station habits carry the gains; weather adds little",
+  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · ABLATION" + PV, "Station habits, calendar and neighbours help most; weather does not",
     "LightGBM 消融表。左邊是一層一層加上去（M0 只用歷史，到 M5 加上站點長期特性），右邊是從 M4 拿掉一層。消融用 200 萬列訓練，和主模型的 600 萬列不同，所以 M5 和 final 數字略有差異。");
   const vs = [["M0", "History"], ["M1", "+ Calendar"], ["M2", "+ Geo & MRT"], ["M3", "+ Weather"], ["M4", "+ Neighbors"], ["M5", "+ Station profile"]];
   const rows = vs.map(([m, n]) => [`${m}  ${n}`, f2(met(`lgbm_${m}`, 15, "reg", "mae_bikes"), 3), f2(met(`lgbm_${m}`, 30, "reg", "mae_bikes"), 3),
@@ -417,9 +417,9 @@ function aFeatures(ctx, sec) {
   const rows = [
     ["Recent history", "the base model (M0); largest share of split gain", "GRU over the last 2 h is the core of every variant", "Both: essential"],
     ["Calendar", lg("Calendar"), "in every variant (not ablated in the reports)", "LightGBM: strong"],
-    ["Location & MRT", lg("Geo & MRT"), "MRT edges in the graph; their ablation is not in the repo yet", "LightGBM: strong"],
-    ["Weather", lg("Weather"), "observations + forecasts via FiLM; ablation not in the repo yet", "LightGBM: small"],
-    ["Neighbours / graph", lg("Neighbors"), "graph worth about 1%: STID without a graph is 0.3–1.3% worse", "Both: small"],
+    ["Location & MRT", lg("Geo & MRT"), "MRT edges in the graph; their ablation is not in the repo yet", "LightGBM: moderate"],
+    ["Weather", lg("Weather"), "observations + forecasts via FiLM; ablation not in the repo yet", "LightGBM: no gain"],
+    ["Neighbours / graph", lg("Neighbors"), "graph worth about 1%: STID without a graph is 0.3–1.3% worse", "LightGBM: moderate; ST-GNN: ~1%"],
     ["Station habits", lg("Station profile"), "14-day mean, city anomaly, values 2–6 days ago: up to −1.3% at +120", "Both: helps"]];
   tbl(s, ["Feature group", "LightGBM (+60 min, ablation)", "ST-GNN (reports)", "Verdict"], rows,
     { x: M, y: 1.65, w: CW, colW: [2.0, 3.75, 4.6, CW - 10.35], fontSize: 12.5, rowH: 0.62, cell: (i, j) => (j ? { align: "left" } : { bold: true }) });
@@ -432,7 +432,7 @@ function aErrors(ctx, sec) {
   const s = slide(ctx, "CONTENT", sec, "WHERE THE ERROR IS" + PV, "Both models struggle at rush hour and at big stations near MRT",
     "誤差在哪：左邊是 LightGBM 在 +60 分鐘的情境分析，右邊是鎮成對 ST-GNN 的誤差診斷。兩邊結論一致：尖峰時段、捷運旁和大站最難。");
   chartTitle(ctx, s, M, 1.6, 6.5, "LightGBM at +60 min by scenario", "bike MAE vs persistence; empty ROC-AUC");
-  const pick = ["all", "MRT within 500 m", "no MRT within 500 m", "rush hour (7-10, 17-20)", "off-peak", "raining (last hour)", "dry"];
+  const pick = ["MRT within 500 m", "no MRT within 500 m", "rush hour 7-10 & 17-20", "off-peak", "raining (last hour)"];
   const rows = (SCEN || []).filter((r) => pick.includes(r.scenario)).map((r) => [r.scenario, (r.rows / 1e6).toFixed(2) + " M", f2(r.mae_final), f2(r.mae_persistence), pct(r.mae_vs_persistence, 0), f2(r.empty_roc_final, 3)]);
   tbl(s, ["Scenario", "Rows", "MAE", "Persist.", "Δ", "ROC"], rows.length ? rows : [["pending", "", "", "", "", ""]],
     { x: M, y: 2.2, w: 6.5, colW: [2.2, 0.85, 0.75, 0.85, 0.8, 1.05], fontSize: 12.5, rowH: 0.44 });
@@ -530,8 +530,9 @@ function aRebalResults(ctx, sec, notes) {
   if (Object.keys(Lr).length) ser.push({ name: "LightGBM", labels: HL, values: [15, 30, 60, 120].map((h) => (Lr["L" + h] ? Lr["L" + h].gain : 0)) });
   s.addChart(ctx.pres.charts.BAR, ser, { x: x2, y: 2.2, w: w2, h: 4.0, objectName: on("chart"),
     ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 55, chartColors: ser.length === 3 ? [HX.lgray, HX.indigo, HX.teal] : [HX.lgray, HX.indigo], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0%", dataLabelFontSize: 9, valAxisLabelFormatCode: "0.0%", valAxisMinVal: 0, valAxisMajorUnit: 0.005 }) });
-  foot(ctx, s, `Persistence is the baseline (${fmtK(R.cur)} station-minutes). ST-GNN rows: the team's results/main.csv. LightGBM: same simulator and windows` +
-    (R.check === true ? "; our persistence replay matches theirs in every window." : R.check === false ? "; CHECK FAILED: persistence differs." : "."), 6.45);
+  foot(ctx, s, `ST-GNN rows: the team's results/main.csv. LightGBM: same simulator and windows` +
+    (R.check === true ? " (our persistence replay matches theirs in all 81)" : R.check === false ? " (CHECK FAILED: persistence differs)" : "") +
+    "; 3.3% of LightGBM's forecasts did not match the simulator's station state at t and were used as no change.", 6.45);
   return s;
 }
 
@@ -539,17 +540,17 @@ function aRebalResults(ctx, sec, notes) {
 function aConclude(ctx, sec) {
   const R = rebal();
   const s = slide(ctx, "CONTENT", sec, "DEMO AND CONCLUSIONS" + PV, "One forecast, two users: riders and the dispatch center",
-    "Demo 網頁重播 11 月 24 日和 28 日，同一個模型分成兩個分頁：騎乘者和調度中心。下方是三個結論和限制。");
+    "Demo 有兩個分頁。騎乘者：輸入出發地和目的地，推薦最可能有車的借車站和有空位的還車站。調度中心：組員的調車重播頁面（SkyUwU/youbike_rebalancing），11 月 2 日同一個時段，左邊照抄現況派車，右邊用 LightGBM 預測派車。下方是三個結論和限制。");
   const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
-  [["demo_rider.png", "Rider: type From and To; if the nearest station may run empty, the page suggests a backup station"],
-   ["demo_ops.png", "Dispatch center: warning list, truck jobs and routes, out-of-bikes time prevented"]].forEach(([f, c], i) => {
+  [["demo_rider.png", "Rider: type From and To; the page suggests the station most likely to have a bike, and one with a free dock when you arrive"],
+   ["demo_cmp.png", "Dispatch center: the team's rebalancing replay, persistence (left) vs LightGBM (right), Nov 2 at 09:30"]].forEach(([f, c], i) => {
     const x = M + i * (iw + 0.3);
     s.addImage({ path: path.join(IMG, f), x, y: 1.6, w: iw, h: ih, objectName: on("demo") });
     txt(s, c, { x, y: 1.65 + ih, w: iw, h: 0.45, fontSize: 11.5, color: "5B6573" });
   });
   const y0 = 2.25 + ih, cw = (CW - 0.6) / 3;
   const f = [`Same test rows, two model families: at +60 min LightGBM ${f2(LG.fin[2])} and ST-GNN ${f2(GNN.ens[2])} bikes vs persistence ${f2(LG.per[2])}`,
-    "Recent history does most of the work in both; calendar, location and station habits add a few percent; graph and weather about 1% or less",
+    "Recent history does most of the work in both; calendar, station habits and neighbours add a few percent, weather nothing; the ST-GNN graph about 1%",
     `Forecasts pay off in dispatch: with the same 10 trucks, the +60 min forecast cuts empty-or-full time ${pct(R.T.E60 ? 1 - R.T.E60.total / R.cur : null, 2)} (ST-GNN)` + (R.L.L60 ? ` and ${pct(R.L.L60.gain, 2)} (LightGBM) vs persistence` : " vs persistence")];
   f.forEach((t, i) => { const x = M + i * (cw + 0.3); badge(ctx, s, x, y0, i + 1); txt(s, t, { x: x + 0.55, y: y0 - 0.03, w: cw - 0.55, h: 1.05, fontSize: 13, color: ctx.C.text1 }); });
   foot(ctx, s, "Limits: a replay that already contains the operator's own rebalancing; riders turned away at empty stations are unseen, so benefits are in station-minutes and an upper estimate.", 6.62);
@@ -586,16 +587,16 @@ async function buildDemo2() {
   aProtocol(ctx, "Talk (5 min)");
   aHeadToHead(ctx, "Talk (5 min)", "一分鐘：同一批測試資料，兩個模型都比照抄現況好很多，看得越遠贏越多。");
   const d = slide(ctx, "CONTENT", "Talk (5 min)", "LIVE DEMO", "One forecast, two users: riders and the dispatch center",
-    "這頁切到網頁現場操作（本機 python -m http.server，網址加 ?preset=1 和 ?preset=3）。");
+    "這頁切到網頁現場操作（lgbm/demo/ 下跑 python -m http.server，開 index.html）。騎乘者分頁：選場景、輸入起訖點。調度中心分頁：組員的重播頁面，選早上、中午或傍晚，按播放，點車號看派車，點站看兩邊車數。");
   const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
-  ["demo_rider.png", "demo_ops.png"].forEach((f, i) => d.addImage({ path: path.join(IMG, f), x: M + i * (iw + 0.3), y: 1.7, w: iw, h: ih, objectName: on("demo") }));
-  txt(d, "Rider: From → To with a backup station when the nearest may run empty · Dispatch center: warning list, truck jobs, out-of-bikes time prevented",
+  ["demo_rider.png", "demo_cmp.png"].forEach((f, i) => d.addImage({ path: path.join(IMG, f), x: M + i * (iw + 0.3), y: 1.7, w: iw, h: ih, objectName: on("demo") }));
+  txt(d, "Rider: From → To with the station most likely to have a bike and a free dock · Dispatch center: the team's replay, persistence vs LightGBM, same trucks",
     { x: M, y: 1.9 + ih, w: CW, h: 0.5, fontSize: 14, color: ctx.C.text1 });
   aRebalResults(ctx, "Talk (5 min)");
   const t = slide(ctx, "DARK", "Talk (5 min)", "TAKEAWAYS", "Recent history does most of the work; forecasts pay off in dispatch", "收尾：三個結論，接著開放問答。");
   const R = rebal();
   const tk = [`Same test rows: at +60 min LightGBM ${f2(LG.fin[2])}, ST-GNN ${f2(GNN.ens[2])}, persistence ${f2(LG.per[2])} bikes`,
-    "Calendar, location and station habits add a few percent; the graph and weather about 1% or less",
+    "Calendar, station habits and neighbours add a few percent, weather nothing; the ST-GNN graph about 1%",
     `Same 10 trucks: the +60 min forecast cuts empty-or-full time ${pct(R.T.E60 ? 1 - R.T.E60.total / R.cur : null, 2)} (ST-GNN)` + (R.L.L60 ? `, ${pct(R.L.L60.gain, 2)} (LightGBM)` : "") + " vs persistence"];
   txt(t, tk.map((x, i) => ({ text: x, options: { bullet: { type: "number" }, breakLine: i < tk.length - 1 } })), { x: 0.8, y: 4.0, w: 11.7, h: 2.4, fontSize: 18, color: "FFFFFF", paraSpaceAfter: 12 });
   p.addSection({ title: "Backup" });

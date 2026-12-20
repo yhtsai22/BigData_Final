@@ -1,0 +1,19 @@
+ policy  empty_minutes  full_minutes     km  jobs  delivered  remaining
+history          39270          7742   0.00     0          0          0
+current          38593          6816 149.71    80        710          0
+    P50          38464          6636 149.36    74        549          0
+ policy  empty_minutes  full_minutes     km  jobs  delivered  remaining
+history          22323          4320   0.00     0          0          0
+current          21747          3454 149.99    72        626          0
+    P50          21705          3506 149.82    64        513          0
+ policy  empty_minutes  full_minutes     km  jobs  delivered  remaining
+history          25281          9625   0.00     0          0          0
+current          24564          8585 148.89    85        736          0
+    P50          24362          8315 149.28    59        458          0
+nov02_07 current 80 45409
+nov02_07 P50 74 45100
+nov02_12 current 72 25201
+nov02_12 P50 64 25211
+nov02_17 current 85 33149
+nov02_17 P50 59 32677
+written C:\Users\sandy\Desktop\BigData\Project\rebalancing_lgbm\work\YouBike-compare-LightGBM.html gain 0.74%  wins 52/81

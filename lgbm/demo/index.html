@@ -196,6 +196,9 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
   <summary>How this works, and how accurate it is (rider)</summary>
   <div id="riderExplainBody"></div>
 </details>
+<section class="card" id="opsFrame" hidden style="grid-column:1/-1;padding:0;overflow:hidden">
+  <iframe id="opsIframe" title="The team's rebalancing replay with LightGBM" style="width:100%;height:1650px;border:0;display:block"></iframe>
+</section>
 <details class="card explain" id="opsExplain" hidden>
   <summary>How this works, and how accurate it is (dispatch center)</summary>
   <div id="opsExplainBody"></div>
@@ -709,34 +712,23 @@ function explainRider() {
   </div>`;
 }
 function explainOps() {
-  const sm = S.sm, X = S.X, F = Object.fromEntries(X.fleet_split.map(r => [r.policy, r]));
-  const rb = (task, pol) => (sm.rebalancing_K50 || []).find(r => r.task === task && r.policy === pol);
-  const none = F.none, nm = {persistence: "Reacting to bikes now", lgbm_h60: "Forecast (LightGBM +60)", oracle_h60: "Oracle (real future)"};
-  const prev = (k, kind) => none[kind + "_min"] - F[k][kind + "_min"];
-  const ratio = prev("lgbm_h60", "empty") / prev("persistence", "empty");
+  const X = S.X, R = X.rebal || [], fmtp = c => c === 0 ? "baseline" : (c > 0 ? "−" : "+") + Math.abs(100 * c).toFixed(2) + "%";
   $("opsExplainBody").innerHTML = `<div class="cols">
-  <div><h3>What you see</h3><p>The same model gives every station a chance of being out of bikes (or out of free docks) 60 minutes ahead. The dispatch center uses it twice:</p>
-    <ul><li><b>Warning list</b>: the top stations to look at now.</li><li><b>Truck jobs</b>: a simulated fleet that acts on the forecast.</li></ul>
-    <h3>Truck rules (same for every forecast)</h3><ul><li>10 trucks × 20 bikes, starting with 10 bikes each.</li>
-    <li>Every 15 min: a station forecast below 20 % full needs bikes, above 80 % has bikes to spare; a job brings it back to 50 %.</li>
-    <li>Each idle truck takes the job that moves the most bikes per minute (driving at 20 km/h on straight line × 1.3, plus 2 min + 0.5 min per bike). No trip over 30 min; at most 150 km per period.</li>
-    <li>On arrival a truck moves only what the real station allows. Simulated bikes = real bikes + what trucks brought.</li></ul></div>
-  <div><h3>Is the warning list right?</h3><p>Every 30 min from 06:00, the top 50 stations not yet out, over the whole test period (${X.dispatch_decisions || "–"} decisions).</p>
-    <div class="scroll"><table><tr><th></th><th>Out of bikes: list right</th><th>No docks: list right</th></tr>
-    ${[["FINAL", "Forecast (LightGBM)"], ["persistence", "Reacting: fewest bikes now"], ["oracle", "Oracle (real future)"]].map(([k, lab]) =>
-      `<tr class="${k === "FINAL" ? "me" : ""}"><td>${lab}</td><td>${rb("empty", k) ? Math.round(100 * rb("empty", k).precision) + "%" : "–"}</td><td>${rb("full", k) ? Math.round(100 * rb("full", k).precision) + "%" : "–"}</td></tr>`).join("")}</table></div>
-    <p class="note">“List right” = share of listed stations that really ran out between +15 and +60 min.</p></div>
-  <div><h3>Did the trucks help?</h3><p>${none.scenes} periods: every test day, 07:00, 12:00 and 17:00, 3.5 h each (periods with a data gap left out). Station-minutes prevented compared with no trucks, whole city:</p>
-    <div class="scroll"><table><tr><th>Trucks driven by</th><th>Out of bikes</th><th>No free docks</th><th>Periods better than reacting (bikes)</th></tr>
-    ${["persistence", "lgbm_h60", "oracle_h60"].map(k => `<tr class="${k === "lgbm_h60" ? "me" : ""}"><td>${nm[k]}</td><td>${fmt(prev(k, "empty"))}</td><td>${fmt(prev(k, "full"))}</td><td>${k === "persistence" ? "–" : F[k].wins_empty + " / " + none.scenes}</td></tr>`).join("")}</table></div>
-    <p class="note">Without trucks the city has ${fmt(none.empty_min)} station-minutes out of bikes. Reacting to the current count barely helps there (and does worse than no trucks in ${none.wins_empty} of ${none.scenes} periods); acting on the 60-minute forecast prevents about <b>${ratio.toFixed(1)}×</b> as much. Oracle uses the same simple rules with the real future, so it is a reference point, not a ceiling.</p>
-    <p class="note">Limits: a replay, not a field test. Riders who found a station empty and left are not in the data, and riders do not react to the extra bikes; distances are straight-line estimates.</p></div>
+  <div><h3>What you see</h3><p>The team's rebalancing simulator (<a href="https://github.com/SkyUwU/youbike_rebalancing" target="_blank" rel="noopener">SkyUwU/youbike_rebalancing</a>) replays real station states minute by minute. Both panels have the same history and the same 10 trucks; only the forecast that plans the jobs differs: persistence (no change) on the left, our LightGBM on the right.</p>
+    <p>Every 10 min, the expected bikes in 60 min = simulated stock + (forecast − bikes now). Stations above 80 % of capacity can give bikes, below 20 % need them; each idle truck takes the job with the most gain per minute.</p></div>
+  <div><h3>Fixed for every policy</h3><ul><li>10 trucks × 20 bikes, starting at K-means centres; 150 km per window.</li>
+    <li>3 min per km on straight line × 1.3, 2 min per stop, 0.5 min per bike; trips ≤ 30 min.</li>
+    <li>Nov 1–29 at 07:00, 12:00 and 17:00, 210 min each: ${X.rebal_windows || 81} windows with complete data.</li>
+    <li>Score: station-minutes empty or full; lower is better.</li></ul></div>
+  <div><h3>Results, all windows</h3><div class="scroll"><table><tr><th>Trucks planned by</th><th>Empty or full</th><th>vs persistence</th><th>Better windows</th></tr>
+    ${R.map(r => `<tr class="${r.policy === "L60" ? "me" : ""}"><td>${r.label}</td><td>${fmt(r.total)}</td><td>${r.policy === "history" ? "+" + Math.abs(100 * r.cut).toFixed(2) + "%" : fmtp(r.cut)}</td><td>${r.wins === null ? "–" : r.wins + " / " + (X.rebal_windows || 81)}</td></tr>`).join("")}</table></div>
+    <p class="note">ST-GNN rows from the team's results; LightGBM run in the same simulator and windows (our persistence replay matches theirs in every window). Riders turned away at empty stations are not in the data, so results are station-minutes, not trips.</p></div>
   </div>`;
 }
 
 // ================= wiring =================
 function update() {
-  if (!S.D) return;
+  if (!S.D || S.view === "ops") return;
   $("clock").textContent = S.D.times[S.ti]; $("t").value = S.ti;
   document.querySelectorAll("#hz button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === S.h));
   document.querySelectorAll("#task button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === S.task));
@@ -747,13 +739,15 @@ function update() {
 function setView(v) {
   S.view = v;
   $("tabRider").setAttribute("aria-selected", v === "rider"); $("tabOps").setAttribute("aria-selected", v === "ops");
-  $("riderSide").hidden = v !== "rider"; $("opsSide").hidden = v !== "ops";
+  $("riderSide").hidden = v !== "rider"; $("opsSide").hidden = true;
+  $("mapbox").hidden = v === "ops"; document.querySelector(".bar").hidden = v === "ops"; $("opsFrame").hidden = v !== "ops";
+  if (v === "ops" && !$("opsIframe").src) $("opsIframe").src = "dispatch/index.html";
   $("riderExplain").hidden = v !== "rider"; $("opsExplain").hidden = v !== "ops";
   document.querySelectorAll(".ops-only").forEach(e => e.hidden = v !== "ops");
   $("title").textContent = v === "rider" ? "Will there be a bike when I get there?" : "Where should the trucks go next?";
   $("sub").innerHTML = v === "rider"
     ? "Type where you are and where you are going. The forecast suggests the station most likely to have a bike, and the one most likely to have a free dock when you arrive."
-    : "The same forecast, used by the operator: which stations will run out in the next hour, where a 10-truck fleet goes, and how much out-of-bikes time it prevents compared with reacting to the current count.";
+    : "The team's rebalancing replay with our LightGBM forecast: the same real station states and 10 trucks, planned by persistence (left) or by LightGBM (right). Play the 210 minutes, click a truck or a station.";
   if (v === "rider") { if (S.O || S.Dst) fitRide(); else fitAll(); } else fitAll();
   update();
 }
@@ -771,10 +765,8 @@ async function loadDay(day) {
 }
 const PRESETS = [
   {lab: "Rider · Tue 08:00 · MRT Taipei Main Station → MRT Gongguan", view: "rider", day: "2026-11-24", t: "08:00", from: "台北車站", to: "公館"},
-  {lab: "Rider · Tue 19:15 · MRT Jiannan Rd → MRT Dazhi (nearest station about to run out)", view: "rider", day: "2026-11-24", t: "19:15", from: "劍南路", to: "大直"},
-  {lab: "Dispatch · Tue 08:00 · morning peak", view: "ops", day: "2026-11-24", t: "08:00"},
-  {lab: "Dispatch · Tue 18:00 · evening peak", view: "ops", day: "2026-11-24", t: "18:00"},
-  {lab: "Dispatch · Sat 13:00 · a period where reacting does better", view: "ops", day: "2026-11-28", t: "13:00"},
+  {lab: "Rider · Tue 19:15 · MRT Jiannan Rd → MRT Dazhi", view: "rider", day: "2026-11-24", t: "19:15", from: "劍南路", to: "大直"},
+  {lab: "Dispatch center · the team's replay, Nov 2 (persistence vs LightGBM)", view: "ops", day: "2026-11-24", t: "08:00"},
 ];
 async function applyPreset(p) {
   if (S.day !== p.day) await loadDay(p.day);
