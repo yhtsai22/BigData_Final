@@ -17,7 +17,7 @@ NYCU「大數據分析技術與應用」Fall 2026 期末專題，Group 6。
 | 本 repo 主人的角色 | **LightGBM（role C）**，不做 GNN（只給建議） |
 | 繳交 | 影片＋投影片 2026-12-22 23:55 上傳 E3（`Project_G6.mp4` / `Project_G6.pdf`），不收遲交 |
 | 投影片規則 | 英文、16:9、最多 15 頁（不含 references）；第 1 頁要有題目、組別、組員與學號；要有分工頁；影片講的內容都要在投影片上 |
-| Demo session | 2026-12-23，G6 排在 11:10 時段第一組 |
+| Demo session | 2026-12-23（週三），G6 排在 11:10–12:00 時段第一組；5 分鐘報告＋5 分鐘問答，自備筆電 |
 | 其他規則 | 不能重複 12/2 progress update 講過的內容；AI 生成影片 0 分；AI 幻覺扣分 |
 | 老師在 progress update 後的要求 | 不只看 MAE/F1，要評估「用預測去調車（補車）」能帶來多少好處 → 做了 Top-K 調度名單與車隊模擬 |
 
@@ -180,7 +180,7 @@ Hsiao 的 LightGBM（repo `CH-Joshua-Hsiao/NYCU-BigDataAnalytics-Papers` 的 you
 
 | 路徑 | 內容 |
 |---|---|
-| [docs/notes_full_zh.md](docs/notes_full_zh.md) | **最細的筆記**：每張表的欄位與真實範例、三個時期的驗證、格點補值、66 個特徵逐一說明與數值範例、Hsiao 版比較 |
+| [docs/notes_full_zh.md](docs/notes_full_zh.md) | **最細的筆記（第 1–12 節）**：每張表的欄位與真實範例、三個時期的驗證、格點補值、66 個特徵逐一說明與數值範例、Hsiao 版比較（1–8）；LightGBM 訓練設計（9）；評估方式與成效（10）；沒採用的實驗（11）；Demo 網頁、5 分鐘報告流程與問答準備（12） |
 | [lgbm/README.md](lgbm/README.md) | pipeline 技術說明（英文） |
 | `lgbm/*.py` | build_grid / build_profile / build_features / train / baseline_linear / analyze / fleet_sim / export_demo |
 | [lgbm/results/summary.md](lgbm/results/summary.md) | **所有正式結果表**（主結果、ablation、leave-one-out、重要度、情境、Top-K、車隊模擬） |
@@ -198,4 +198,4 @@ Hsiao 的 LightGBM（repo `CH-Joshua-Hsiao/NYCU-BigDataAnalytics-Papers` 的 you
 
 - ST-GNN 兩頁投影片與分工頁（組員填）、轉成 PDF。
 - ST-GNN 應和 LightGBM 用同一個測試期（11/15–29）比較。
-- 筆記的第 9 節（LightGBM 訓練設計）、第 10 節（成效解讀）、第 11 節（demo）還在整理，內容目前以本 README 第 2–4 節和 `lgbm/results/summary.md` 為準。
+- 12/22 23:55 前要用 Google 表單登記組別與題目（Demo session 規定，一組一人填）。
