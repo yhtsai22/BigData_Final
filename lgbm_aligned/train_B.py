@@ -110,8 +110,14 @@ def main():
     ap.add_argument("--cls_lr", type=float, default=0.1)
     ap.add_argument("--patience", type=int, default=50)
     ap.add_argument("--baselines", action="store_true", help="persistence and historical average")
+    ap.add_argument("--append", action="store_true", help="keep the rows already in metrics_<tag>.csv (resume)")
     args = ap.parse_args()
     rows = []
+    mf = RES / f"metrics_{args.tag}.csv"
+    if args.append and mf.exists():
+        old = pd.read_csv(mf)
+        old = old[~old.h.isin([int(x) for x in args.horizons.split(",")])]
+        rows = old.to_dict("records")
     for h in map(int, args.horizons.split(",")):
         t0 = time.time()
         L = base.layers(h)

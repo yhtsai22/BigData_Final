@@ -171,8 +171,9 @@ Hsiao 的 LightGBM（repo `CH-Joshua-Hsiao/NYCU-BigDataAnalytics-Papers` 的 you
 - **Demo 網頁** [lgbm/demo/index.html](lgbm/demo/index.html)：同一個 FINAL 模型分成兩個分頁，重播測試期 11/24（週二）與 11/28（週六），06:00–23:45 每 15 分鐘。**騎乘者**：輸入出發地與目的地（站名、捷運站離線搜尋，地址用 OpenStreetMap 線上搜尋，或點地圖），推薦借車站與還車站，最近的站可能空或滿時給備援站。**調度中心**：預警名單（+60 空站/滿站機率 Top K）、10 台卡車的任務與路線、本時段少掉的空站分鐘（預測式 vs 看當下車數的反應式）、單站有無卡車對照。兩個分頁都有可收合的「怎麼運作、有多準」說明區。資料由 `export_demo.py` 與 `export_demo_extra.py` 匯出；舊版在 `index_v1.html`。在 `lgbm/demo/` 下跑 `python -m http.server 8000` 再開 http://localhost:8000 ，加 `?preset=0`~`4` 直接進示範場景。
 - [index/index.html](index/index.html)：組員做的調度模擬說明頁（「YouBike 調度模擬｜預測多久後的站況最有幫助？」）。
 - **投影片（新版，對齊評估）**：[slides/Project_G6.pptx](slides/Project_G6.pptx) / [.pdf](slides/Project_G6.pdf)（錄影用，15 頁＋參考文獻）和 [slides/G6_demo_session.pptx](slides/G6_demo_session.pptx) / [.pdf](slides/G6_demo_session.pdf)，由 [slides/src/build2.js](slides/src/build2.js) 產生（舊版 build.js 的投影片在 git 歷史 ca20996）。
-  - 結構：1 封面（每人名字下方寫分工，**除陳鎮成外待填**）· 2 12/2 以來的進展 · 3 資料與共同評估方式 · 4–6 LightGBM（方法、結果、消融表）· 7–9 ST-GNN（方法、結果、消融表）· 10 同一批測試資料正面比較 · 11 兩個模型的特徵分析 · 12 誤差剩在哪 · 13–14 調車（調度名單、車隊模擬）· 15 Demo 與結論 · 16 參考文獻。
+  - 結構：1 封面（每人名字下方寫分工，**除陳鎮成外待填**）· 2 12/2 以來的進展 · 3 資料與共同評估方式 · 4–6 LightGBM（方法、結果、消融表）· 7–9 ST-GNN（方法、結果、消融表）· 10 同一批測試資料正面比較 · 11 兩個模型的特徵分析 · 12 誤差剩在哪 · 13–14 調車（照組員 [SkyUwU/youbike_rebalancing](https://github.com/SkyUwU/youbike_rebalancing) 的模擬器：一頁說明方法，一頁列 不派車／照抄現況／ST-GNN／ST-GNN 集成／LightGBM 的結果）· 15 Demo 與結論 · 16 參考文獻。
   - **目前是暫存版（12/20 晚）**：標「PROVISIONAL NUMBERS」的頁面，LightGBM 數字暫時用舊切分（測試 11/15–29）的結果。新切分（照 ST-GNN：訓練 6/1–9/30、驗證 10 月、測試 11/1–29 每 10 分鐘）在 [lgbm_aligned/](lgbm_aligned/) 整晚執行中，跑完後**直接在投影片檔裡替換數字與圖表資料**，不重新產生整份，組員的修改會保留。
+  - 調車：LightGBM 用組員的模擬器、同樣 81 個場次加跑（[rebalancing_lgbm/](rebalancing_lgbm/)）；先核對過「不派車」「照抄現況」81 場全部和組員的 combined.csv 一致。LightGBM 那一列跑完前顯示 pending。
   - 組員可以直接改 pptx 的文字和版面；請不要改標 PROVISIONAL 頁面裡的數字（之後會被替換）。
   - ST-GNN 頁的內容與數字取自 [github.com/chester71206/youbike-gnn](https://github.com/chester71206/youbike-gnn)（gnn/reports/ 12/15 的報告），請陳鎮成確認；特徵群組消融（拿掉捷運、作息、流向、天氣）的結果不在 repo，待補。
 ---

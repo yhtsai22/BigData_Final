@@ -700,7 +700,7 @@ function explainRider() {
     <li>Walking distance = straight line × ${ROUTE}, at 4.8 km/h; riding at 12 km/h (assumptions).</li>
     <li>A station is flagged when its chance of being empty (full) passes the cut-off chosen on the validation week: ${Math.round(100 * X.threshold.empty15)}% for empty in 15 min. We suggest the nearest station that is not flagged.</li></ul></div>
   <div><h3>The model</h3><p><b>LightGBM</b>, one model for all stations, with ${66} features in six groups: recent bike history, time and calendar, location and MRT, weather, neighbouring stations, and each station's long-term profile.</p>
-    <p>Trained on Sep 1 – Nov 7, 2026; cut-offs chosen on Nov 8 – 14; tested on Nov 15 – 29. The numbers here are from the test period.</p></div>
+    <p>Trained on Jun 1 – Sep 30, 2026; stopping and cut-offs chosen on October; tested on Nov 1 – 29, a forecast every 10 min, the same test rows and rules as the team's ST-GNN. The numbers here are from the test period.</p></div>
   <div><h3>How accurate</h3><div class="scroll"><table><tr><th>Ahead</th><th>Bikes off by, on average</th><th>Just showing bikes now</th></tr>
     ${[15, 30, 60].map(h => `<tr class="me"><td>+${h} min</td><td>${X.mae[X.model + h].toFixed(2)} bikes</td><td>${X.mae["persistence" + h].toFixed(2)} bikes</td></tr>`).join("")}</table></div>
     <div class="scroll" style="margin-top:10px"><table><tr><th>Station has bikes now…</th><th>runs out by then</th><th>we warned</th><th>warnings right</th></tr>
@@ -721,7 +721,7 @@ function explainOps() {
     <li>Every 15 min: a station forecast below 20 % full needs bikes, above 80 % has bikes to spare; a job brings it back to 50 %.</li>
     <li>Each idle truck takes the job that moves the most bikes per minute (driving at 20 km/h on straight line × 1.3, plus 2 min + 0.5 min per bike). No trip over 30 min; at most 150 km per period.</li>
     <li>On arrival a truck moves only what the real station allows. Simulated bikes = real bikes + what trucks brought.</li></ul></div>
-  <div><h3>Is the warning list right?</h3><p>Every 30 min from 06:00, the top 50 stations not yet out, over the whole test period (489 decisions).</p>
+  <div><h3>Is the warning list right?</h3><p>Every 30 min from 06:00, the top 50 stations not yet out, over the whole test period (${X.dispatch_decisions || "–"} decisions).</p>
     <div class="scroll"><table><tr><th></th><th>Out of bikes: list right</th><th>No docks: list right</th></tr>
     ${[["FINAL", "Forecast (LightGBM)"], ["persistence", "Reacting: fewest bikes now"], ["oracle", "Oracle (real future)"]].map(([k, lab]) =>
       `<tr class="${k === "FINAL" ? "me" : ""}"><td>${lab}</td><td>${rb("empty", k) ? Math.round(100 * rb("empty", k).precision) + "%" : "–"}</td><td>${rb("full", k) ? Math.round(100 * rb("full", k).precision) + "%" : "–"}</td></tr>`).join("")}</table></div>

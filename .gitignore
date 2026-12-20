@@ -15,3 +15,5 @@ node_modules/
 # aligned run: big files and in-progress results
 lgbm_aligned/results/
 lgbm_aligned/work/
+rebalancing_lgbm/work/
+rebalancing_lgbm/work_prepare_log.txt

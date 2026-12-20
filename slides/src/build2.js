@@ -445,75 +445,99 @@ function aErrors(ctx, sec) {
   return s;
 }
 
-// ---------- 13 dispatch lists
-function aDispatch(ctx, sec) {
-  const g = (task, pol, K, col) => { const r = (DISP || []).find((x) => x.task === task && x.policy === pol && x.K === K); return r ? r[col] : null; };
-  const ratio = ok(g("empty", "FINAL", 50, "minutes_covered")) ? (g("empty", "FINAL", 50, "minutes_covered") / g("empty", "persistence", 50, "minutes_covered")) : null;
-  const s = slide(ctx, "CONTENT", sec, "REBALANCING VALUE ① · DISPATCH LISTS" + PV, `Forecast-ranked lists find ${f2(ratio, 1)}× the empty minutes of persistence`,
-    "補車評估一：每 30 分鐘派一組人去 K 個站，看各方法挑的站接下來 15 到 60 分鐘真的空了多久。只看現在還沒空的站。用 LightGBM 的 +60 分鐘空站機率排名。");
-  card(ctx, s, M, 1.65, 4.25, 4.85);
-  txt(s, "Setup", { x: M + 0.25, y: 1.8, w: 3.8, h: 0.35, fontSize: 17, bold: true, color: ctx.C.text2 });
-  const dec = DSET ? DSET[0].decisions : null;
-  const b = [`Every 30 min, 06:00–23:30, Nov 1–29 (${fmtK(dec)} decisions)`, "A crew can visit K stations; each policy ranks stations by its own risk score",
-    "Score: minutes the chosen stations are actually empty during (t + 15, t + 60]", "Only stations not yet empty at t: the ones a forecast has to find"];
-  txt(s, b.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < b.length - 1 } })), { x: M + 0.25, y: 2.25, w: 3.8, h: 4.1, fontSize: 14, color: ctx.C.text1, paraSpaceAfter: 8 });
-  const x2 = M + 4.55, w2 = CW - 4.55, K = ["K = 20", "K = 50", "K = 100"], Ks = [20, 50, 100];
-  chartTitle(ctx, s, x2, 1.6, w2, "Share of all empty minutes covered by the list", "stations not yet empty at decision time");
-  s.addChart(ctx.pres.charts.BAR, [["Persistence (fewest bikes now)", "persistence"], ["Historical average", "hist_avg"], ["LightGBM final", "FINAL"], ["Oracle (true future)", "oracle"]]
-    .map(([n, p]) => ({ name: n, labels: K, values: Ks.map((k) => g("empty", p, k, "minutes_covered") || 0) })),
-    { x: x2, y: 2.2, w: w2, h: 4.3, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 60, chartColors: [HX.gray, HX.lgray, HX.teal, HX.indigo], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0%", valAxisLabelFormatCode: "0%", valAxisMinVal: 0, valAxisMaxVal: 0.8, valAxisMajorUnit: 0.2 }) });
-  foot(ctx, s, `K = 50: LightGBM covers ${pct(g("empty", "FINAL", 50, "minutes_covered"))} vs ${pct(g("empty", "persistence", 50, "minutes_covered"))}; ${pct(g("empty", "FINAL", 50, "precision"), 0)} of its listed stations really ran out (persistence ${pct(g("empty", "persistence", 50, "precision"), 0)}).`);
+// ---------- 13-14 rebalancing: the team's simulator (github.com/SkyUwU/youbike_rebalancing)
+const TEAMR = "C:/Users/sandy/Desktop/BigData/repos/youbike_rebalancing/results";
+const RLF = process.env.RL_FILE || "C:/Users/sandy/Desktop/BigData/Project/rebalancing_lgbm/work/lgbm_windows.csv";
+function csvAbs(p) {
+  if (!fs.existsSync(p)) return null;
+  const [h, ...rows] = fs.readFileSync(p, "utf8").trim().split(/\r?\n/);
+  const k = h.split(",");
+  return rows.map((r) => { const v = r.split(","); return Object.fromEntries(k.map((c, i) => [c, v[i] === "" || isNaN(+v[i]) ? v[i] : +v[i]])); });
+}
+function rebal() {
+  const team = csvAbs(TEAMR + "/main.csv"), paired = csvAbs(TEAMR + "/paired.csv"), L = csvAbs(RLF);
+  const T = Object.fromEntries((team || []).map((r) => [r.policy, r]));
+  const cur = T.current ? T.current.total : null;
+  const out = { T, cur, n: T.current ? T.current.n : 81, L: {} };
+  if (L && paired) {
+    const pc = Object.fromEntries(paired.map((r) => [r.window, r.current]));
+    for (const pol of ["L15", "L30", "L60", "L120"]) {
+      const rs = L.filter((r) => r.policy === pol);
+      if (!rs.length) continue;
+      const tot = rs.reduce((a, r) => a + r.total, 0);
+      out.L[pol] = { total: tot, empty: rs.reduce((a, r) => a + r.empty_minutes, 0), full: rs.reduce((a, r) => a + r.full_minutes, 0),
+        km: rs.reduce((a, r) => a + r.km, 0), gain: 1 - tot / cur, wins: rs.filter((r) => r.total < pc[r.window]).length, n: rs.length };
+    }
+    const chk = L.filter((r) => r.policy === "current");
+    out.check = chk.length ? chk.every((r) => r.total === pc[r.window]) : null;
+  }
+  return out;
+}
+
+function aRebalMethod(ctx, sec) {
+  const s = slide(ctx, "CONTENT", sec, "REBALANCING · HOW THE SIMULATION WORKS", "Same history, same trucks: only the forecast that plans the jobs differs",
+    "補車模擬用組員（SkyUwU/youbike_rebalancing）的模擬器。11 月 1 到 29 日，每天 7 點、12 點、17 點各重播 210 分鐘的真實站況，扣掉資料不完整的場次共 81 場。10 台卡車、每台 20 輛、每場總里程 150 公里。每 10 分鐘派車一次：用預測算出一小時後每站的車數，低於容量 20% 的站要補、高於 80% 的站可以載走，挑每分鐘能消除最多庫存偏差的取送任務。各方法只有預測不同：不派車、照抄現況（預測不變）、ST-GNN、LightGBM。最後算每分鐘有多少站是空的或滿的。");
+  const steps = [["Replay", "real minute-by-minute station states; Nov 1–29 at 07:00, 12:00 and 17:00, 210 min each; 81 windows"],
+    ["Forecast", "expected bikes in 60 min = simulated stock + (forecast − bikes now); persistence uses no change"],
+    ["Greedy dispatch", "every 10 min: pick up where the forecast is above 80% of capacity, drop where below 20%; best gain per minute"],
+    ["Score", "station-minutes empty or full over the 210 min, summed over all windows; lower is better"]];
+  const bw = 2.75, gap = (CW - 4 * bw) / 3;
+  steps.forEach(([a, b], i) => {
+    const x = M + i * (bw + gap);
+    card(ctx, s, x, 1.65, bw, 2.05, i === 2 ? TINT : null);
+    badge(ctx, s, x + 0.18, 1.8, i + 1);
+    txt(s, a, { x: x + 0.7, y: 1.84, w: bw - 0.85, h: 0.35, fontSize: 15, bold: true, color: ctx.C.text2 });
+    txt(s, b, { x: x + 0.2, y: 2.35, w: bw - 0.4, h: 1.3, fontSize: 13, color: ctx.C.text1 });
+    if (i < 3) s.addShape(ctx.pres.shapes.RIGHT_ARROW, { x: x + bw + gap / 2 - 0.14, y: 2.55, w: 0.28, h: 0.24, fill: { color: ctx.C.accent6 }, line: { color: ctx.C.accent6 }, objectName: on("arrow") });
+  });
+  chartTitle(ctx, s, M, 3.95, 6.6, "One job, worked out", "two stations of 30 docks; the safe band is 6–24 bikes");
+  tbl(s, ["Station", "Now", "Change", "Expected", "Move 5", "Off band"],
+    [["A · pick up", "20", "+9", "29", "24", "5 → 0"], ["B · drop", "12", "−11", "1", "6", "5 → 0"]],
+    { x: M, y: 4.55, w: 6.6, colW: [1.3, 0.7, 1.35, 1.0, 1.2, 1.05], fontSize: 13 });
+  txt(s, "Gain 10 over 15 min of driving and handling: score 0.67. Moving 6 bikes gains nothing more but takes 16 min.",
+    { x: M, y: 5.72, w: 6.6, h: 0.6, fontSize: 13, color: ctx.C.text1 });
+  const x2 = M + 6.95, w2 = CW - 6.95;
+  card(ctx, s, x2, 3.95, w2, 2.3);
+  txt(s, "Fixed for every policy", { x: x2 + 0.25, y: 4.07, w: w2 - 0.5, h: 0.35, fontSize: 15, bold: true, color: ctx.C.text2 });
+  const b = ["10 trucks × 20 bikes, starting at K-means centres; 150 km per window", "3 min per km on straight line × 1.3, 2 min per stop, 0.5 min per bike; trips ≤ 30 min",
+    "A pick-up takes only what is really there; undelivered bikes are redirected"];
+  txt(s, b.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < b.length - 1 } })), { x: x2 + 0.25, y: 4.5, w: w2 - 0.5, h: 1.7, fontSize: 13, color: ctx.C.text1, paraSpaceAfter: 5 });
+  foot(ctx, s, "Simulator, rules and windows: github.com/SkyUwU/youbike_rebalancing (dispatch.py, replay.py). Turned-away riders are not in the data, so results are station-minutes, not trips.", 6.45);
   return s;
 }
 
-// ---------- 14 fleet simulation
-function fleetVals() {
-  const r = (p) => (FLEET || []).find((x) => x.policy === p && x.period === "all");
-  const none = r("none"), per = r("persistence"), lg = r("lgbm_h60"), or = r("oracle_h60");
-  if (!none || !per || !lg) return null;
-  const prev = (x, k) => (none[k] - x[k]) / 1000;
-  let wins = null, worse = null;
-  if (SCENES) {
-    const by = {}; SCENES.forEach((x) => { (by[x.day + x.period] = by[x.day + x.period] || {})[x.policy] = x.empty_min; });
-    const sc = Object.values(by).filter((v) => v.lgbm_h60 !== undefined && v.persistence !== undefined);
-    wins = sc.filter((v) => v.lgbm_h60 < v.persistence).length; worse = sc.filter((v) => v.persistence > v.none).length;
-  }
-  return { none, per, lg, or, scenes: none.scenes, pe: prev(per, "empty_min"), le: prev(lg, "empty_min"), oe: or ? prev(or, "empty_min") : 0,
-    pf: prev(per, "full_min"), lf: prev(lg, "full_min"), of: or ? prev(or, "full_min") : 0, wins, worse };
-}
-function aFleet(ctx, sec) {
-  const v = fleetVals();
-  const ratio = v && v.pe > 0 ? v.le / v.pe : null;
-  const s = slide(ctx, "CONTENT", sec, "REBALANCING VALUE ② · FLEET SIMULATION" + PV,
-    v ? (ok(ratio) ? `Same 10 trucks, ${f2(ratio, 1)}× the out-of-bikes time prevented` : "Same 10 trucks: the forecast prevents out-of-bikes time that reacting does not") : "Fleet simulation",
-    "補車評估二：10 台車重播 11 月每天三個時段的真實站況，只有預測來源不同。把空站（借不到車）和滿站（還不了車）分開看。這是重播：空站時離開的人看不到，所以效益是上限估計。Oracle 是同一個 Greedy 規則加真實未來，不是上限。");
-  card(ctx, s, M, 1.65, 4.25, 4.85, TINT);
-  txt(s, "Replay setup", { x: M + 0.25, y: 1.8, w: 3.8, h: 0.35, fontSize: 17, bold: true, color: ctx.C.text2 });
-  const b = ["10 trucks × 20 bikes, 20 km/h, road factor 1.3", "Handling 2 min + 0.5 min per bike; trips ≤ 30 min; ≤ 150 km per scene",
-    "Every 15 min: Greedy jobs by bikes moved per minute, from stations forecast > 80% full to < 20%, toward 50%",
-    `${v ? v.scenes : "–"} scenes: Nov 1–29 × 07:00 / 12:00 / 17:00 (3.5 h each), less those with data gaps`, "Only the forecast differs between policies"];
-  txt(s, b.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < b.length - 1 } })), { x: M + 0.25, y: 2.25, w: 3.8, h: 4.15, fontSize: 14, color: ctx.C.text1, paraSpaceAfter: 6 });
-  const x2 = M + 4.55, w2 = CW - 4.55;
-  chartTitle(ctx, s, x2, 1.6, w2, "Station-minutes prevented vs no trucks, thousands",
-    v ? `all ${v.scenes} scenes; without trucks: ${f2(v.none.empty_min / 1000, 1)} k out of bikes, ${f2(v.none.full_min / 1000, 1)} k no free dock` : "pending");
-  if (v) {
-    const L = ["Out of bikes (can't rent)", "No free dock (can't return)"];
-    s.addChart(ctx.pres.charts.BAR, [{ name: "Reacting to bikes now (persistence)", labels: L, values: [v.pe, v.pf] },
-      { name: "LightGBM +60 forecast", labels: L, values: [v.le, v.lf] }, { name: "Oracle (same rule, true future)", labels: L, values: [v.oe, v.of] }],
-      { x: x2, y: 2.15, w: w2, h: 3.25, objectName: on("chart"), ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 55, chartColors: [HX.gray, HX.teal, HX.indigo], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0", valAxisLabelFormatCode: "0", valAxisMinVal: Math.min(0, Math.floor(Math.min(v.pe, v.pf))) }) });
-    const sw = (w2 - 0.4) / 3;
-    [[ok(ratio) ? f2(ratio, 1) + "×" : sgn(v.le, 1) + " k", `out-of-bikes time prevented vs reacting (${fmtK(v.le * 1000)} vs ${fmtK(v.pe * 1000)})`],
-     [`${v.wins} / ${v.scenes}`, "scenes with less out-of-bikes time than reacting"],
-     [`${v.worse} / ${v.scenes}`, "scenes where reacting leaves more out-of-bikes time than no trucks"]]
-      .forEach(([bg, l], i) => stat(ctx, s, x2 + i * (sw + 0.2), 5.5, sw, bg, l, { size: 26, lh: 0.5 }));
-  }
-  foot(ctx, s, "Upper estimate: riders turned away at empty stations are not in the data. Oracle = same greedy rule with the true future, a reference point, not a ceiling.");
+function aRebalResults(ctx, sec, notes) {
+  const R = rebal(), T = R.T, Lr = R.L;
+  const l60 = Lr.L60;
+  const title = l60 ? `Forecasts cut empty-or-full time ${pct(T.E60 ? 1 - T.E60.total / R.cur : null, 2)} (ST-GNN) and ${pct(l60.gain, 2)} (LightGBM)`
+    : `ST-GNN forecasts cut empty-or-full time ${pct(T.E60 ? 1 - T.E60.total / R.cur : null, 2)} vs persistence`;
+  const s = slide(ctx, "CONTENT", sec, "REBALANCING · RESULTS · 81 WINDOWS" + (l60 ? "" : PV), title,
+    notes || "結果：同樣的 81 場、同樣的車隊。不派車時空或滿的站點分鐘最多；照抄現況派車是基準；用 60 分鐘預測派車，ST-GNN 和 LightGBM 都比照抄現況少，勝場數是 81 場裡有幾場比照抄現況好。改善只有 1 到 2%，因為 10 台車對 1,800 站本來就少，但幾乎每天都贏。ST-GNN 的數字來自組員的結果表，LightGBM 是同一個模擬器、同樣的場次加跑的。");
+  const row = (name, tot, gain, wins, km) => [name, fmtK(tot), gain === null ? "–" : (gain === 0 ? "baseline" : (gain > 0 ? "−" : "+") + Math.abs(100 * gain).toFixed(2) + "%"), wins, km === null ? "–" : fmtK(km)];
+  const g = (p) => (T[p] ? 1 - T[p].total / R.cur : null);
+  const rows = [row("No trucks", T.history?.total, g("history"), "–", 0), row("Persistence (forecast = now)", R.cur, 0, "–", T.current?.km),
+    row("ST-GNN +60 min", T.S60?.total, g("S60"), T.S60 ? `${T.S60.wins} / ${R.n}` : "–", T.S60?.km),
+    row("ST-GNN ensemble +60 min", T.E60?.total, g("E60"), T.E60 ? `${T.E60.wins} / ${R.n}` : "–", T.E60?.km),
+    row("LightGBM +60 min", l60 ? l60.total : null, l60 ? l60.gain : null, l60 ? `${l60.wins} / ${l60.n}` : "pending", l60 ? l60.km : null)];
+  chartTitle(ctx, s, M, 1.6, 6.9, "Station-minutes empty or full, all 81 windows", "change vs persistence (negative is better); windows better than persistence");
+  tbl(s, ["Policy", "Empty or full", "vs persistence", "Better windows", "Truck km"], rows,
+    { x: M, y: 2.2, w: 6.9, colW: [2.45, 1.25, 1.2, 1.1, 0.9], fontSize: 13, rowH: 0.5,
+      cell: (i) => (i === 3 ? { bold: true, color: "3F43A8" } : i === 4 ? { bold: true, color: "006B67" } : {}) });
+  const x2 = M + 7.25, w2 = CW - 7.25, HL = ["+15", "+30", "+60", "+120"];
+  chartTitle(ctx, s, x2, 1.6, w2, "Cut vs persistence by forecast horizon", "percent of empty-or-full station-minutes");
+  const ser = [{ name: "ST-GNN", labels: HL, values: [15, 30, 60, 120].map((h) => g("S" + h) || 0) },
+    { name: "ST-GNN ensemble", labels: HL, values: [15, 30, 60, 120].map((h) => g("E" + h) || 0) }];
+  if (Object.keys(Lr).length) ser.push({ name: "LightGBM", labels: HL, values: [15, 30, 60, 120].map((h) => (Lr["L" + h] ? Lr["L" + h].gain : 0)) });
+  s.addChart(ctx.pres.charts.BAR, ser, { x: x2, y: 2.2, w: w2, h: 4.0, objectName: on("chart"),
+    ...chartBase({ barDir: "col", barGrouping: "clustered", barGapWidthPct: 55, chartColors: ser.length === 3 ? [HX.lgray, HX.indigo, HX.teal] : [HX.lgray, HX.indigo], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.0%", dataLabelFontSize: 9, valAxisLabelFormatCode: "0.0%", valAxisMinVal: 0, valAxisMajorUnit: 0.005 }) });
+  foot(ctx, s, `Persistence is the baseline (${fmtK(R.cur)} station-minutes). ST-GNN rows: the team's results/main.csv. LightGBM: same simulator and windows` +
+    (R.check === true ? "; our persistence replay matches theirs in every window." : R.check === false ? "; CHECK FAILED: persistence differs." : "."), 6.45);
   return s;
 }
 
 // ---------- 15 demo and conclusions
 function aConclude(ctx, sec) {
-  const v = fleetVals();
+  const R = rebal();
   const s = slide(ctx, "CONTENT", sec, "DEMO AND CONCLUSIONS" + PV, "One forecast, two users: riders and the dispatch center",
     "Demo 網頁重播 11 月 24 日和 28 日，同一個模型分成兩個分頁：騎乘者和調度中心。下方是三個結論和限制。");
   const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
@@ -526,7 +550,7 @@ function aConclude(ctx, sec) {
   const y0 = 2.25 + ih, cw = (CW - 0.6) / 3;
   const f = [`Same test rows, two model families: at +60 min LightGBM ${f2(LG.fin[2])} and ST-GNN ${f2(GNN.ens[2])} bikes vs persistence ${f2(LG.per[2])}`,
     "Recent history does most of the work in both; calendar, location and station habits add a few percent; graph and weather about 1% or less",
-    v ? `Forecasts pay off in dispatch: the same 10 trucks prevent ${fmtK(v.le * 1000)} out-of-bikes station-minutes, reacting ${fmtK(v.pe * 1000)}` : "Forecasts pay off in dispatch (fleet replay)"];
+    `Forecasts pay off in dispatch: with the same 10 trucks, the +60 min forecast cuts empty-or-full time ${pct(R.T.E60 ? 1 - R.T.E60.total / R.cur : null, 2)} (ST-GNN)` + (R.L.L60 ? ` and ${pct(R.L.L60.gain, 2)} (LightGBM) vs persistence` : " vs persistence")];
   f.forEach((t, i) => { const x = M + i * (cw + 0.3); badge(ctx, s, x, y0, i + 1); txt(s, t, { x: x + 0.55, y: y0 - 0.03, w: cw - 0.55, h: 1.05, fontSize: 13, color: ctx.C.text1 }); });
   foot(ctx, s, "Limits: a replay that already contains the operator's own rebalancing; riders turned away at empty stations are unseen, so benefits are in station-minutes and an upper estimate.", 6.62);
   return s;
@@ -547,7 +571,7 @@ async function buildVideo2() {
   p.addSection({ title: "Comparison" });
   aHeadToHead(ctx, "Comparison"); aFeatures(ctx, "Comparison"); aErrors(ctx, "Comparison");
   p.addSection({ title: "Rebalancing" });
-  aDispatch(ctx, "Rebalancing"); aFleet(ctx, "Rebalancing");
+  aRebalMethod(ctx, "Rebalancing"); aRebalResults(ctx, "Rebalancing");
   p.addSection({ title: "Closing" });
   aConclude(ctx, "Closing"); sRefs(ctx, "Closing");
   const f = `${OUT}/Project_G6${process.env.SUFFIX || ""}.pptx`;
@@ -567,19 +591,19 @@ async function buildDemo2() {
   ["demo_rider.png", "demo_ops.png"].forEach((f, i) => d.addImage({ path: path.join(IMG, f), x: M + i * (iw + 0.3), y: 1.7, w: iw, h: ih, objectName: on("demo") }));
   txt(d, "Rider: From → To with a backup station when the nearest may run empty · Dispatch center: warning list, truck jobs, out-of-bikes time prevented",
     { x: M, y: 1.9 + ih, w: CW, h: 0.5, fontSize: 14, color: ctx.C.text1 });
-  aFleet(ctx, "Talk (5 min)");
+  aRebalResults(ctx, "Talk (5 min)");
   const t = slide(ctx, "DARK", "Talk (5 min)", "TAKEAWAYS", "Recent history does most of the work; forecasts pay off in dispatch", "收尾：三個結論，接著開放問答。");
-  const v = fleetVals();
+  const R = rebal();
   const tk = [`Same test rows: at +60 min LightGBM ${f2(LG.fin[2])}, ST-GNN ${f2(GNN.ens[2])}, persistence ${f2(LG.per[2])} bikes`,
     "Calendar, location and station habits add a few percent; the graph and weather about 1% or less",
-    v ? `The same 10 trucks prevent ${fmtK(v.le * 1000)} out-of-bikes station-minutes on the forecast, ${fmtK(v.pe * 1000)} when reacting` : "Forecasts pay off in dispatch"];
+    `Same 10 trucks: the +60 min forecast cuts empty-or-full time ${pct(R.T.E60 ? 1 - R.T.E60.total / R.cur : null, 2)} (ST-GNN)` + (R.L.L60 ? `, ${pct(R.L.L60.gain, 2)} (LightGBM)` : "") + " vs persistence"];
   txt(t, tk.map((x, i) => ({ text: x, options: { bullet: { type: "number" }, breakLine: i < tk.length - 1 } })), { x: 0.8, y: 4.0, w: 11.7, h: 2.4, fontSize: 18, color: "FFFFFF", paraSpaceAfter: 12 });
   p.addSection({ title: "Backup" });
   const bk = slide(ctx, "DARK", "Backup", "BACKUP", "Backup slides for Q&A");
   bk.addText("Methods · results · ablation tables · features · errors · dispatch lists", { placeholder: "sub" });
   aLgbMethod(ctx, "Backup"); aLgbResults(ctx, "Backup"); aLgbAblation(ctx, "Backup");
   sGnnMethod(ctx, "Backup"); aGnnResults(ctx, "Backup"); aGnnAblation(ctx, "Backup");
-  aFeatures(ctx, "Backup"); aErrors(ctx, "Backup"); aDispatch(ctx, "Backup");
+  aFeatures(ctx, "Backup"); aErrors(ctx, "Backup"); aRebalMethod(ctx, "Backup");
   const f = `${OUT}/G6_demo_session${process.env.SUFFIX || ""}.pptx`;
   await p.writeFile({ fileName: f }); await applyTheme(f, THEME); console.log("wrote", f);
 }
