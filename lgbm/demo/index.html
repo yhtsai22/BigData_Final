@@ -422,8 +422,9 @@ function planRide() {
     let c = near(S.Dst, RADIUS); if (c.length < 2) c = near(S.Dst, 1000);
     const thr = 100 * X.threshold["full" + h];
     c = c.map(o => {
-      const cap = S.st.cap[o.s], pb = val("pb" + h, ti, o.s);
-      return {...o, walk: o.d * ROUTE / WALK, now: actual("docks", ti, o.s), f: pb === null ? null : Math.max(0, cap - pb),
+      // forecast free docks = docks in use now (bikes + free docks, which leaves out broken docks) - forecast bikes
+      const pb = val("pb" + h, ti, o.s), b0 = actual("bikes", ti, o.s), d0 = actual("docks", ti, o.s);
+      return {...o, walk: o.d * ROUTE / WALK, now: d0, f: pb === null || b0 === null || d0 === null ? null : Math.max(0, b0 + d0 - pb),
               p: val("pf" + h, ti, o.s), real: actual("docks", ti + h / 15, o.s)};
     }).filter(o => o.p !== null && o.now !== null);
     c.forEach(o => { o.risky = o.p >= thr; });
