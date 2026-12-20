@@ -1,0 +1,3 @@
+task,decisions,stations_per_decision,events,stockout_minutes
+empty,489,1704.0,87770,1497150.0
+full,489,1765.3517382413088,39089,614090.0

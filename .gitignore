@@ -11,3 +11,7 @@ __pycache__/
 ~$*
 node_modules/
 .env
+
+# aligned run: big files and in-progress results
+lgbm_aligned/results/
+lgbm_aligned/work/
