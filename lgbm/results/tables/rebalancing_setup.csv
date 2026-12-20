@@ -1,0 +1,5 @@
+task,proactive,decisions,stations_per_decision,events,stockout_minutes
+empty,False,489,1804.2044989775052,123362,2342655.0
+empty,True,489,1704.0,87770,1497150.0
+full,False,489,1804.2044989775052,51198,869855.0
+full,True,489,1765.3517382413088,39089,614090.0

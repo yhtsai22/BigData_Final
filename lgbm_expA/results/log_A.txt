@@ -1,0 +1,18 @@
+profile: C:\Users\sandy\Desktop\BigData\Project\lgbm_expA\work\profile.npz  train from 2026-06-01  files jun_aug,sep_nov
+
+=== A h=15  train pool 26,461,067 (sampled 2,000,000, from 06-01)  val 1,209,017  test 2,386,955  load 11s
+h=15 reg   rounds= 786   179s  mae_bikes=1.2020  rmse_bikes=2.2010  mae_ratio=0.0479
+h=15 empty rounds=  49    30s  pr_auc=0.6371  roc_auc=0.9633  f1=0.6080  precision=0.5659  recall=0.6569
+h=15 full  rounds=  36    24s  pr_auc=0.5923  roc_auc=0.9826  f1=0.5653  precision=0.5015  recall=0.6477
+
+=== A h=30  train pool 26,450,128 (sampled 2,000,000, from 06-01)  val 1,207,212  test 2,379,738  load 12s
+h=30 reg   rounds=1263   271s  mae_bikes=1.7204  rmse_bikes=2.9496  mae_ratio=0.0681
+h=30 empty rounds=  70    43s  pr_auc=0.5129  roc_auc=0.9412  f1=0.5116  precision=0.4577  recall=0.5799
+h=30 full  rounds=  56    37s  pr_auc=0.4503  roc_auc=0.9699  f1=0.4577  precision=0.4029  recall=0.5298
+
+=== A h=60  train pool 26,434,849 (sampled 2,000,000, from 06-01)  val 1,203,602  test 2,368,906  load 12s
+h=60 reg   rounds=1267   281s  mae_bikes=2.3170  rmse_bikes=3.7369  mae_ratio=0.0908
+h=60 empty rounds=  65    42s  pr_auc=0.4072  roc_auc=0.9143  f1=0.4300  precision=0.3733  recall=0.5071
+h=60 full  rounds=  94    49s  pr_auc=0.3271  roc_auc=0.9506  f1=0.3651  precision=0.3055  recall=0.4537
+
+done

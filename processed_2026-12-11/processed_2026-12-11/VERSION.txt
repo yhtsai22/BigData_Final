@@ -1,0 +1,10 @@
+Built: 2026-12-11 from commit 334d882 (branch feat/merge_data), scripts/process_data.py
+Period: 2025-11-30 .. 2026-11-29, Taipei
+
+bike_availability/          297,205,020 rows  (53 weekly files, 2025-11-30_2025-12-06.parquet .. 2026-11-29_2026-11-29.parquet)
+bike_station.parquet              2,044 rows
+mrt_station.parquet                 459 rows
+weather.parquet                  78,840 rows
+weather_forecast.parquet        702,240 rows
+
+Known gaps: forecast run 2026-06-10 12Z is not in Open-Meteo's archive; is_holiday not added yet.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YouBike 調度模擬｜預測多久後的站況最有幫助？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f1;color:#193739;font:16px/1.65 system-ui,'Microsoft JhengHei',sans-serif;font-variant-numeric:tabular-nums}main{margin:auto;max-width:900px;padding:32px 20px}header{display:flex;justify-content:space-between;align-items:center;color:#32645e;font-size:14px;font-weight:650}header b{letter-spacing:.06em}header span{border:1px solid #a8c4bc;padding:3px 11px;border-radius:20px}
+h1{font-size:clamp(25px,4.5vw,37px);letter-spacing:-.03em;line-height:1.32;margin:22px 0 10px}p{margin:6px 0 14px}section{background:white;padding:24px 28px;border:1px solid #dae4dc;border-radius:19px;margin:20px 0 14px}nav{display:flex;gap:5px;background:#edf2ef;border-radius:11px;padding:4px}button{flex:1;border:0;color:#345356;font:inherit;font-size:15px;border-radius:8px;padding:8px 0;cursor:pointer;background:transparent}button:hover{background:#dde9e5}button[aria-pressed=true]{color:white;background:#12665b;font-weight:bold}h2{font-size:21px;margin:19px 0 4px}small,footer{font-size:14px;color:#4b6665}#chart{margin:17px 0}.bar{display:grid;grid-template-columns:68px 1fr 74px;align-items:center;gap:10px;margin:11px 0}.bar strong{text-align:right}.track{height:20px;border-radius:4px;background:#f2f5f4}.track i{display:block;height:100%;background:#90b9b2;border-radius:4px}.top i{background:#087969}.top{color:#00685b;font-weight:bold}#summary{background:#e8f6ef;border-left:4px solid #12816a;padding:13px 16px;border-radius:4px;margin:16px 0 0}details{padding:12px 0;border-bottom:1px solid #cedcd6}summary{cursor:pointer;font-weight:650}footer{margin-top:18px}table{font-size:14px;text-align:right;width:100%;border-collapse:collapse;margin-top:12px}td,th{padding:6px;border-bottom:1px solid #eee}th:first-child{text-align:left}@media(max-width:600px){main{padding:18px 12px}section{padding:13px}button{font-size:14px}header{font-size:12px}.bar{grid-template-columns:56px 1fr 59px;gap:6px;font-size:14px}h2{font-size:18px}td,th{font-size:12px;padding:4px 1px}}
+</style>
+<main><header><b>YouBike　/　臺北市調度模擬</b><span>11 月初步結果</span></header>
+<h1>提前多久預測，最能減少空站和滿站？</h1>
+<p>採用組內 ST-GNN 的 11 月站況預測，每 10 分鐘安排一次調度。基準組（Persistence）假設未來車數維持當下水準。兩組使用相同的車隊和派車規則。</p>
+<section><nav aria-label="模擬時段"><button data-h="all">全部時段</button><button data-h="07">早上</button><button data-h="12">中午</button><button data-h="17">傍晚</button></nav>
+<div aria-live="polite"><h2>相較基準組，空站與滿站時間減少多少？</h2>
+<small id="when"></small><div id="chart"></div>
+<small>每站無車可借或無位可還 1 分鐘，計為 1 站點分鐘。各場加總後計算降幅，越高越好。</small>
+<div id="summary"></div></div>
+<details><summary>查看各方法的累計時間與勝場</summary><table><thead><tr><th>預測</th><th>空站分鐘</th><th>滿站分鐘</th><th>勝過基準</th></tr></thead><tbody></tbody></table><small>同一場內，空站與滿站時間合計較少者勝出。</small></details></section>
+<details><summary>調度車怎麼決定去哪裡？</summary><p>先找預計超過容量 80% 的取車站和低於 20% 的送車站，再用貪婪演算法（Greedy）比較候選路線與搬運量。優先安排每分鐘能減少最多缺車與過量車數的任務。抵達時再確認能取走或放下幾輛車。</p>
+<p>模擬使用 10 台調度車，每台最多載 20 輛。單趟計畫含行駛與裝卸，最多 30 分鐘。每場全車隊里程上限為 150 公里。</p></details>
+<footer>2026/11/1–11/29 · 87 場中排除 6 場資料不完整的時段。各場獨立重播歷史站況變化，其中可能包含原有調度。模擬結果無法直接推算實際借還失敗人次。</footer></main>
+<script>
+const groups={"all": {"current": [1755048, 530769, 0, 81], "15": [1746973, 523224, 57, 81], "30": [1742766, 517405, 65, 81], "60": [1738836, 514474, 62, 81], "120": [1743184, 517815, 55, 81]}, "07": {"current": [603785, 162402, 0, 27], "15": [599638, 158773, 21, 27], "30": [597723, 155839, 25, 27], "60": [596352, 154059, 22, 27], "120": [597663, 154451, 21, 27]}, "12": {"current": [526090, 147028, 0, 27], "15": [525379, 146811, 14, 27], "30": [524902, 145351, 18, 27], "60": [523830, 146388, 16, 27], "120": [524162, 148028, 13, 27]}, "17": {"current": [625173, 221339, 0, 27], "15": [621956, 217640, 22, 27], "30": [620141, 216215, 22, 27], "60": [618654, 214027, 24, 27], "120": [621359, 215336, 21, 27]}},labels={all:'28 天，三個時段合計', '07':'07:00–10:30','12':'12:00–15:30','17':'17:00–20:30'};
+const tips={all:'60 分鐘組合計改善最多。若看勝過基準的場次，30 分鐘組有 65 場，60 分鐘組有 62 場。','07':'早上以 60 分鐘組的降幅最大，120 分鐘組次之。','12':'中午的 60 分鐘和 30 分鐘組非常接近，27 場合計只差 35 站點分鐘。','17':'傍晚以 60 分鐘組的降幅最大，27 場中有 24 場優於基準。'};
+function select(h){
+ const g=groups[h],total=k=>g[k][0]+g[k][1],gain=k=>100*(1-total(k)/total('current')),keys=['15','30','60','120'];
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===h));
+ document.querySelector('#when').textContent=labels[h]+' · '+g.current[3]+' 場 ｜ 左側為預測時距';
+ document.querySelector('#chart').innerHTML=keys.map(k=>'<div class="bar '+(k==='60'?'top':'')+'"><span>'+k+' 分鐘</span><div class="track"><i style="width:'+gain(k)/2.2*100+'%"></i></div><strong>'+gain(k).toFixed(2)+'%</strong></div>').join('');
+ document.querySelector('#summary').textContent=tips[h];
+ document.querySelector('tbody').innerHTML=['current',...keys].map(k=>'<tr><th>'+(k==='current'?'基準':k+' 分')+'</th><td>'+g[k][0].toLocaleString('en-US')+'</td><td>'+g[k][1].toLocaleString('en-US')+'</td><td>'+(k==='current'?'—':g[k][2]+'/'+g[k][3])+'</td></tr>').join('');
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>select(b.dataset.h));select('all');
+</script></html>

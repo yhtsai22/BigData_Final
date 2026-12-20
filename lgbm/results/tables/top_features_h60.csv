@@ -1,0 +1,91 @@
+model,h,task,rank,feature,layer,gain_share
+FINAL,60,reg,1,prof_d_ratio,Station profile,0.11365897726584341
+FINAL,60,reg,2,prof_n_tgt,Station profile,0.053253481826249574
+FINAL,60,reg,3,ratio_t,History,0.047037425004632316
+FINAL,60,reg,4,bikes_t,History,0.04284393203427285
+FINAL,60,reg,5,prof_empty_tgt,Station profile,0.03599497493136181
+FINAL,60,reg,6,prof_ratio_tgt,Station profile,0.03544528824068158
+FINAL,60,reg,7,ratio_7d_tgt_h60,History,0.030082768414145256
+FINAL,60,reg,8,minute_of_day,Calendar,0.028035304384021263
+FINAL,60,reg,9,docks_t,History,0.02626633336441448
+FINAL,60,reg,10,ratio_1d_tgt_h60,History,0.023143131840870638
+FINAL,60,empty,1,bikes_t,History,0.2867974668764074
+FINAL,60,empty,2,ratio_t,History,0.16104420954844695
+FINAL,60,empty,3,nbr_ratio_mean,Neighbors,0.14711957449623816
+FINAL,60,empty,4,roll60_min,History,0.08981902313791465
+FINAL,60,empty,5,prof_empty_tgt,Station profile,0.0720798205947104
+FINAL,60,empty,6,docks_t,History,0.033390987953297764
+FINAL,60,empty,7,nbr_full_frac,Neighbors,0.023553146979893406
+FINAL,60,empty,8,prof_d_ratio,Station profile,0.019198194250161005
+FINAL,60,empty,9,zero_bikes_60m,History,0.017522343692509865
+FINAL,60,empty,10,tod_cos,Calendar,0.011383499089578553
+FINAL,60,full,1,docks_t,History,0.4052789707644939
+FINAL,60,full,2,nbr_full_frac,Neighbors,0.2209435515037357
+FINAL,60,full,3,zero_docks_60m,History,0.12011470154508617
+FINAL,60,full,4,prof_full_tgt,Station profile,0.05687142845020564
+FINAL,60,full,5,nbr_ratio_mean,Neighbors,0.03729087453321153
+FINAL,60,full,6,ratio_t,History,0.03249644752429326
+FINAL,60,full,7,fc_wind_speed_10m_h60,Weather,0.012180708120114571
+FINAL,60,full,8,tod_cos,Calendar,0.01064710331149495
+FINAL,60,full,9,prof_d_ratio,Station profile,0.010002433776438273
+FINAL,60,full,10,minute_of_day,Calendar,0.008348254772707725
+M5,60,reg,1,prof_d_ratio,Station profile,0.0932470079542875
+M5,60,reg,2,prof_n_tgt,Station profile,0.04399043295466148
+M5,60,reg,3,ratio_t,History,0.03985307437861779
+M5,60,reg,4,bikes_t,History,0.03307255867322292
+M5,60,reg,5,prof_ratio_tgt,Station profile,0.03250458338830284
+M5,60,reg,6,prof_empty_tgt,Station profile,0.03230136820120055
+M5,60,reg,7,ratio_7d_tgt_h60,History,0.03098429386577236
+M5,60,reg,8,ratio_1d_tgt_h60,History,0.02608327382065585
+M5,60,reg,9,nbr_ratio_mean,Neighbors,0.024894888148443792
+M5,60,reg,10,ratio_7d,History,0.023661953725270485
+M5,60,empty,1,bikes_t,History,0.2182145424352472
+M5,60,empty,2,nbr_ratio_mean,Neighbors,0.21373772161409552
+M5,60,empty,3,ratio_t,History,0.14891224453042298
+M5,60,empty,4,roll60_min,History,0.09037257112160112
+M5,60,empty,5,prof_empty_tgt,Station profile,0.06481069105892581
+M5,60,empty,6,docks_t,History,0.032843573746963325
+M5,60,empty,7,nbr_full_frac,Neighbors,0.027342717539814636
+M5,60,empty,8,prof_d_ratio,Station profile,0.01948794080761179
+M5,60,empty,9,zero_bikes_60m,History,0.01676877987703615
+M5,60,empty,10,fc_wind_speed_10m_h60,Weather,0.011438123967944431
+M5,60,full,1,nbr_full_frac,Neighbors,0.38880217253567667
+M5,60,full,2,docks_t,History,0.27824328235241463
+M5,60,full,3,zero_docks_60m,History,0.09599618103959587
+M5,60,full,4,prof_full_tgt,Station profile,0.0491443457856247
+M5,60,full,5,nbr_ratio_mean,Neighbors,0.03151140217213068
+M5,60,full,6,ratio_t,History,0.019112309336856564
+M5,60,full,7,minute_of_day,Calendar,0.01613351124052206
+M5,60,full,8,fc_wind_speed_10m_h60,Weather,0.010954092072034146
+M5,60,full,9,prof_d_ratio,Station profile,0.009374206838902874
+M5,60,full,10,bikes_t,History,0.006973768795470034
+M4,60,reg,1,ratio_7d_tgt_h60,History,0.06137976860448919
+M4,60,reg,2,ratio_1d_tgt_h60,History,0.054680751001242825
+M4,60,reg,3,ratio_7d,History,0.04212937120862165
+M4,60,reg,4,bikes_t,History,0.039607875503206984
+M4,60,reg,5,tod_sin,Calendar,0.03942995683266083
+M4,60,reg,6,ratio_1d,History,0.03661197494670887
+M4,60,reg,7,ratio_t,History,0.03462680138540792
+M4,60,reg,8,tod_cos,Calendar,0.03408267974843676
+M4,60,reg,9,geo_mrt_distance_m,Geo & MRT,0.03265958520725908
+M4,60,reg,10,minute_of_day,Calendar,0.031854281216616015
+M4,60,empty,1,bikes_t,History,0.2971322592716729
+M4,60,empty,2,nbr_ratio_mean,Neighbors,0.22468117395924894
+M4,60,empty,3,roll60_min,History,0.10575339379348118
+M4,60,empty,4,ratio_t,History,0.09446609535082293
+M4,60,empty,5,docks_t,History,0.037699732641484573
+M4,60,empty,6,ratio_1d_tgt_h60,History,0.021628392536633772
+M4,60,empty,7,ratio_7d_tgt_h60,History,0.01613259470220119
+M4,60,empty,8,nbr_full_frac,Neighbors,0.01602398580886675
+M4,60,empty,9,roll60_std,History,0.012752869716713902
+M4,60,empty,10,fc_wind_speed_10m_h60,Weather,0.012607803043140806
+M4,60,full,1,nbr_full_frac,Neighbors,0.3940134817116953
+M4,60,full,2,docks_t,History,0.355792247546378
+M4,60,full,3,nbr_ratio_mean,Neighbors,0.029283511166396218
+M4,60,full,4,zero_docks_60m,History,0.027740060127659578
+M4,60,full,5,ratio_t,History,0.01778026600825491
+M4,60,full,6,fc_wind_speed_10m_h60,Weather,0.01398747560486345
+M4,60,full,7,ratio_7d_tgt_h60,History,0.013911625057983408
+M4,60,full,8,ratio_1d_tgt_h60,History,0.012077235657956802
+M4,60,full,9,roll60_std,History,0.011558539171453506
+M4,60,full,10,minute_of_day,Calendar,0.010252710254195097

@@ -1,0 +1,13 @@
+# large data and intermediate files (not in the repo)
+processed_2026-12-11.zip
+processed_2026-12-11/**/data/
+**/work/
+lgbm/results/test_predictions_*.parquet
+lgbm/results/model_*.txt
+index.zip
+# junk
+__pycache__/
+*.pyc
+~$*
+node_modules/
+.env

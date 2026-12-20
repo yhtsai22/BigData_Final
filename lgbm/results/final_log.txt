@@ -1,0 +1,74 @@
+start 01:39
+
+=== h=15  train 11,639,599 (sampled 11,639,599)  val 1,209,017  test 2,386,955  load 14s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  15  persistence    reg     1.2655      2.3887     0.0499     NaN      NaN     NaN        NaN     NaN
+1  15     hist_avg    reg     4.2611      6.0197     0.1583     NaN      NaN     NaN        NaN     NaN
+2  15  persistence  empty        NaN         NaN        NaN  0.4614   0.9446  0.5878     0.5877  0.5879
+3  15     hist_avg  empty        NaN         NaN        NaN  0.2355   0.8036  0.3193     0.2683  0.3941
+4  15  persistence   full        NaN         NaN        NaN  0.4257   0.9704  0.5467     0.5467  0.5468
+5  15     hist_avg   full        NaN         NaN        NaN  0.1545   0.8190  0.2450     0.2029  0.3091
+h=15 FINAL reg   feats=66 rounds=4000  2408s  mae_bikes=1.1887  rmse_bikes=2.1727  mae_ratio=0.0474
+h=15 FINAL empty feats=66 rounds= 431   321s  pr_auc=0.6460  roc_auc=0.9649  f1=0.6124  precision=0.5749  recall=0.6553  threshold=0.3144
+h=15 FINAL full  feats=66 rounds= 296   251s  pr_auc=0.6061  roc_auc=0.9840  f1=0.5744  precision=0.5163  recall=0.6472  threshold=0.2769
+
+=== h=30  train 11,637,739 (sampled 11,637,739)  val 1,207,212  test 2,379,738  load 14s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  30  persistence    reg     1.9219      3.4306     0.0750     NaN      NaN     NaN        NaN     NaN
+1  30     hist_avg    reg     4.2632      6.0219     0.1584     NaN      NaN     NaN        NaN     NaN
+2  30  persistence  empty        NaN         NaN        NaN  0.3424   0.9097  0.4677     0.4677  0.4677
+3  30     hist_avg  empty        NaN         NaN        NaN  0.2353   0.8035  0.3189     0.2682  0.3932
+4  30  persistence   full        NaN         NaN        NaN  0.2928   0.9423  0.4169     0.4168  0.4170
+5  30     hist_avg   full        NaN         NaN        NaN  0.1545   0.8191  0.2449     0.2029  0.3089
+h=30 FINAL reg   feats=66 rounds=3134  1961s  mae_bikes=1.6934  rmse_bikes=2.8990  mae_ratio=0.0671
+h=30 FINAL empty feats=66 rounds= 433   349s  pr_auc=0.5260  roc_auc=0.9441  f1=0.5196  precision=0.4703  recall=0.5804  threshold=0.2723
+h=30 FINAL full  feats=66 rounds= 266   239s  pr_auc=0.4738  roc_auc=0.9724  f1=0.4736  precision=0.4029  recall=0.5743  threshold=0.2242
+
+=== h=60  train 11,634,020 (sampled 11,634,020)  val 1,203,602  test 2,368,906  load 14s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  60  persistence    reg     2.8392      4.8275     0.1091     NaN      NaN     NaN        NaN     NaN
+1  60     hist_avg    reg     4.2652      6.0237     0.1585     NaN      NaN     NaN        NaN     NaN
+2  60  persistence  empty        NaN         NaN        NaN  0.2396   0.8541  0.3511     0.3513  0.3510
+3  60     hist_avg  empty        NaN         NaN        NaN  0.2353   0.8036  0.3186     0.2682  0.3922
+4  60  persistence   full        NaN         NaN        NaN  0.1777   0.8888  0.2892     0.2892  0.2893
+5  60     hist_avg   full        NaN         NaN        NaN  0.1544   0.8194  0.2451     0.2032  0.3087
+h=60 FINAL reg   feats=66 rounds=2993  1859s  mae_bikes=2.2770  rmse_bikes=3.6617  mae_ratio=0.0893
+h=60 FINAL empty feats=66 rounds= 400   335s  pr_auc=0.4234  roc_auc=0.9185  f1=0.4402  precision=0.3934  recall=0.4997  threshold=0.2296
+h=60 FINAL full  feats=66 rounds= 234   218s  pr_auc=0.3522  roc_auc=0.9546  f1=0.3826  precision=0.3188  recall=0.4783  threshold=0.1769
+
+done
+final model done 03:53
+loaded FINAL forecasts h=15: 2,386,955 rows
+loaded FINAL forecasts h=30: 2,379,738 rows
+loaded FINAL forecasts h=60: 2,368,906 rows
+2026-11-15 2s
+2026-11-16 3s
+2026-11-17 5s
+2026-11-18 7s
+2026-11-19 7s
+2026-11-20 8s
+2026-11-21 10s
+2026-11-22 12s
+2026-11-23 13s
+2026-11-24 15s
+2026-11-25 15s
+2026-11-26 17s
+2026-11-27 19s
+2026-11-28 21s
+2026-11-29 22s
+skipped scenes (data gap): ['2026-11-19 07:00', '2026-11-19 12:00', '2026-11-19 17:00', '2026-11-25 07:00', '2026-11-25 12:00']
+     policy period  scenes  empty_min  full_min  stockout_min  reduction_vs_none  reduction_vs_persistence  wins_vs_persistence  bikes_moved  fleet_km
+       none    all      40   827855.0  313005.0     1140860.0             0.0000                   -0.0232                    4          0.0    0.0000
+persistence    all      40   825380.0  289655.0     1115035.0             0.0226                    0.0000                    0      72568.0 3711.0238
+   lgbm_h15    all      40   820450.0  286985.0     1107435.0             0.0293                    0.0068                   29      71096.0 3835.3950
+   lgbm_h30    all      40   815290.0  284465.0     1099755.0             0.0360                    0.0137                   32      69109.0 4114.7171
+   lgbm_h60    all      40   810700.0  282355.0     1093055.0             0.0419                    0.0197                   33      64726.0 4698.0924
+ oracle_h15    all      40   818940.0  283850.0     1102790.0             0.0334                    0.0110                   34      72250.0 3653.0459
+ oracle_h30    all      40   813380.0  282870.0     1096250.0             0.0391                    0.0168                   36      72223.0 3712.4359
+ oracle_h60    all      40   810870.0  283540.0     1094410.0             0.0407                    0.0185                   34      70496.0 3676.5388
+fleet done 03:53
+analyze done 03:56
+2026-11-24 written 2.41 MB
+2026-11-28 written 2.41 MB
+summary written
+export done 03:56

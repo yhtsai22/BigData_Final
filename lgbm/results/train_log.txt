@@ -1,0 +1,101 @@
+
+=== h=15  train 11,639,599 (sampled 2,000,000)  val 1,209,017  test 2,386,955  load 15s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  15  persistence    reg     1.2655      2.3887     0.0499     NaN      NaN     NaN        NaN     NaN
+1  15     hist_avg    reg     4.2611      6.0197     0.1583     NaN      NaN     NaN        NaN     NaN
+2  15  persistence  empty        NaN         NaN        NaN  0.4614   0.9446  0.5878     0.5877  0.5879
+3  15     hist_avg  empty        NaN         NaN        NaN  0.2355   0.8036  0.3193     0.2683  0.3941
+4  15  persistence   full        NaN         NaN        NaN  0.4257   0.9704  0.5467     0.5467  0.5468
+5  15     hist_avg   full        NaN         NaN        NaN  0.1545   0.8190  0.2450     0.2029  0.3091
+h=15 M0    reg   feats=20 rounds= 829  6939s  mae_bikes=1.2400  rmse_bikes=2.2806  mae_ratio=0.0492
+h=15 M0    empty feats=20 rounds=  77    26s  pr_auc=0.6034  roc_auc=0.9596  f1=0.5980  precision=0.5515  recall=0.6531  threshold=0.2971
+h=15 M0    full  feats=20 rounds=  57    20s  pr_auc=0.5549  roc_auc=0.9799  f1=0.5552  precision=0.5061  recall=0.6147  threshold=0.2850
+h=15 M4    reg   feats=56 rounds=1000   207s  mae_bikes=1.2239  rmse_bikes=2.2436  mae_ratio=0.0486
+h=15 M4    empty feats=56 rounds=  71    31s  pr_auc=0.6283  roc_auc=0.9619  f1=0.6032  precision=0.5745  recall=0.6348  threshold=0.3195
+h=15 M4    full  feats=56 rounds=  50    26s  pr_auc=0.5858  roc_auc=0.9819  f1=0.5618  precision=0.5207  recall=0.6100  threshold=0.2930
+h=15 M1    reg   feats=30 rounds= 855   148s  mae_bikes=1.2315  rmse_bikes=2.2633  mae_ratio=0.0489
+h=15 M1    empty feats=30 rounds=  67    22s  pr_auc=0.6191  roc_auc=0.9610  f1=0.5992  precision=0.5612  recall=0.6428  threshold=0.3119
+h=15 M1    full  feats=30 rounds=  23    13s  pr_auc=0.5756  roc_auc=0.9803  f1=0.5584  precision=0.4993  recall=0.6335  threshold=0.2536
+h=15 M2    reg   feats=41 rounds=1340   242s  mae_bikes=1.2238  rmse_bikes=2.2456  mae_ratio=0.0486
+h=15 M2    empty feats=41 rounds= 103    31s  pr_auc=0.6278  roc_auc=0.9617  f1=0.6013  precision=0.5755  recall=0.6297  threshold=0.3266
+h=15 M2    full  feats=41 rounds=  34    16s  pr_auc=0.5811  roc_auc=0.9810  f1=0.5587  precision=0.5117  recall=0.6152  threshold=0.2858
+h=15 M3    reg   feats=51 rounds=1245   242s  mae_bikes=1.2255  rmse_bikes=2.2495  mae_ratio=0.0487
+h=15 M3    empty feats=51 rounds=  71    26s  pr_auc=0.6268  roc_auc=0.9615  f1=0.6022  precision=0.5526  recall=0.6614  threshold=0.2859
+h=15 M3    full  feats=51 rounds=  43    16s  pr_auc=0.5814  roc_auc=0.9814  f1=0.5557  precision=0.5217  recall=0.5944  threshold=0.3043
+h=15 M4-B  reg   feats=46 rounds= 912   168s  mae_bikes=1.2377  rmse_bikes=2.2695  mae_ratio=0.0491
+h=15 M4-B  empty feats=46 rounds=  65    22s  pr_auc=0.6135  roc_auc=0.9604  f1=0.5999  precision=0.5542  recall=0.6539  threshold=0.2876
+h=15 M4-B  full  feats=46 rounds=  43    17s  pr_auc=0.5640  roc_auc=0.9809  f1=0.5595  precision=0.5061  recall=0.6253  threshold=0.2751
+h=15 M4-C  reg   feats=45 rounds= 736   136s  mae_bikes=1.2282  rmse_bikes=2.2567  mae_ratio=0.0488
+h=15 M4-C  empty feats=45 rounds=  64    23s  pr_auc=0.6218  roc_auc=0.9614  f1=0.6013  precision=0.5478  recall=0.6662  threshold=0.2874
+h=15 M4-C  full  feats=45 rounds=  46    19s  pr_auc=0.5824  roc_auc=0.9815  f1=0.5627  precision=0.5084  recall=0.6299  threshold=0.2792
+h=15 M4-D  reg   feats=46 rounds= 759   143s  mae_bikes=1.2217  rmse_bikes=2.2416  mae_ratio=0.0486
+h=15 M4-D  empty feats=46 rounds=  72    29s  pr_auc=0.6295  roc_auc=0.9619  f1=0.6029  precision=0.5703  recall=0.6395  threshold=0.3179
+h=15 M4-D  full  feats=46 rounds=  61    24s  pr_auc=0.5842  roc_auc=0.9818  f1=0.5607  precision=0.5123  recall=0.6192  threshold=0.2895
+
+=== h=30  train 11,637,739 (sampled 2,000,000)  val 1,207,212  test 2,379,738  load 15s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  30  persistence    reg     1.9219      3.4306     0.0750     NaN      NaN     NaN        NaN     NaN
+1  30     hist_avg    reg     4.2632      6.0219     0.1584     NaN      NaN     NaN        NaN     NaN
+2  30  persistence  empty        NaN         NaN        NaN  0.3424   0.9097  0.4677     0.4677  0.4677
+3  30     hist_avg  empty        NaN         NaN        NaN  0.2353   0.8035  0.3189     0.2682  0.3932
+4  30  persistence   full        NaN         NaN        NaN  0.2928   0.9423  0.4169     0.4168  0.4170
+5  30     hist_avg   full        NaN         NaN        NaN  0.1545   0.8191  0.2449     0.2029  0.3089
+h=30 M0    reg   feats=20 rounds= 418    67s  mae_bikes=1.8204  rmse_bikes=3.1342  mae_ratio=0.0717
+h=30 M0    empty feats=20 rounds=  56    18s  pr_auc=0.4699  roc_auc=0.9337  f1=0.4967  precision=0.4425  recall=0.5659  threshold=0.2636
+h=30 M0    full  feats=20 rounds=  68    21s  pr_auc=0.4054  roc_auc=0.9633  f1=0.4391  precision=0.3710  recall=0.5378  threshold=0.2117
+h=30 M4    reg   feats=56 rounds=1558   301s  mae_bikes=1.7674  rmse_bikes=3.0338  mae_ratio=0.0698
+h=30 M4    empty feats=56 rounds=  95    38s  pr_auc=0.5029  roc_auc=0.9384  f1=0.5046  precision=0.4606  recall=0.5577  threshold=0.2755
+h=30 M4    full  feats=56 rounds=  57    29s  pr_auc=0.4423  roc_auc=0.9676  f1=0.4537  precision=0.3960  recall=0.5312  threshold=0.2163
+h=30 M1    reg   feats=30 rounds= 542    91s  mae_bikes=1.7951  rmse_bikes=3.0924  mae_ratio=0.0708
+h=30 M1    empty feats=30 rounds=  69    24s  pr_auc=0.4891  roc_auc=0.9363  f1=0.4992  precision=0.4520  recall=0.5573  threshold=0.2687
+h=30 M1    full  feats=30 rounds=  50    18s  pr_auc=0.4300  roc_auc=0.9655  f1=0.4437  precision=0.3833  recall=0.5267  threshold=0.2183
+h=30 M2    reg   feats=41 rounds=1508   236s  mae_bikes=1.7711  rmse_bikes=3.0443  mae_ratio=0.0699
+h=30 M2    empty feats=41 rounds=  93    34s  pr_auc=0.5020  roc_auc=0.9379  f1=0.5050  precision=0.4481  recall=0.5783  threshold=0.2548
+h=30 M2    full  feats=41 rounds=  63    26s  pr_auc=0.4395  roc_auc=0.9671  f1=0.4484  precision=0.3974  recall=0.5145  threshold=0.2306
+h=30 M3    reg   feats=51 rounds=1424   266s  mae_bikes=1.7765  rmse_bikes=3.0509  mae_ratio=0.0701
+h=30 M3    empty feats=51 rounds=  80    29s  pr_auc=0.5006  roc_auc=0.9377  f1=0.5035  precision=0.4526  recall=0.5672  threshold=0.2680
+h=30 M3    full  feats=51 rounds=  61    21s  pr_auc=0.4381  roc_auc=0.9671  f1=0.4479  precision=0.3937  recall=0.5195  threshold=0.2261
+h=30 M4-B  reg   feats=46 rounds= 797   137s  mae_bikes=1.8132  rmse_bikes=3.1111  mae_ratio=0.0714
+h=30 M4-B  empty feats=46 rounds=  66    27s  pr_auc=0.4835  roc_auc=0.9352  f1=0.4999  precision=0.4393  recall=0.5799  threshold=0.2590
+h=30 M4-B  full  feats=46 rounds=  58    23s  pr_auc=0.4149  roc_auc=0.9654  f1=0.4455  precision=0.3785  recall=0.5414  threshold=0.2074
+h=30 M4-C  reg   feats=45 rounds= 649   112s  mae_bikes=1.7847  rmse_bikes=3.0717  mae_ratio=0.0704
+h=30 M4-C  empty feats=45 rounds=  75    24s  pr_auc=0.4931  roc_auc=0.9373  f1=0.5017  precision=0.4484  recall=0.5694  threshold=0.2676
+h=30 M4-C  full  feats=45 rounds=  48    18s  pr_auc=0.4373  roc_auc=0.9666  f1=0.4504  precision=0.3794  recall=0.5541  threshold=0.2006
+h=30 M4-D  reg   feats=46 rounds=1391   217s  mae_bikes=1.7636  rmse_bikes=3.0268  mae_ratio=0.0697
+h=30 M4-D  empty feats=46 rounds= 129    37s  pr_auc=0.5037  roc_auc=0.9385  f1=0.5047  precision=0.4642  recall=0.5529  threshold=0.2754
+h=30 M4-D  full  feats=46 rounds= 112    31s  pr_auc=0.4387  roc_auc=0.9679  f1=0.4526  precision=0.3966  recall=0.5268  threshold=0.2281
+
+=== h=60  train 11,634,020 (sampled 2,000,000)  val 1,203,602  test 2,368,906  load 14s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  60  persistence    reg     2.8392      4.8275     0.1091     NaN      NaN     NaN        NaN     NaN
+1  60     hist_avg    reg     4.2652      6.0237     0.1585     NaN      NaN     NaN        NaN     NaN
+2  60  persistence  empty        NaN         NaN        NaN  0.2396   0.8541  0.3511     0.3513  0.3510
+3  60     hist_avg  empty        NaN         NaN        NaN  0.2353   0.8036  0.3186     0.2682  0.3922
+4  60  persistence   full        NaN         NaN        NaN  0.1777   0.8888  0.2892     0.2892  0.2893
+5  60     hist_avg   full        NaN         NaN        NaN  0.1544   0.8194  0.2451     0.2032  0.3087
+h=60 M0    reg   feats=20 rounds= 398    68s  mae_bikes=2.5326  rmse_bikes=4.1007  mae_ratio=0.0986
+h=60 M0    empty feats=20 rounds=  69    24s  pr_auc=0.3497  roc_auc=0.8971  f1=0.4000  precision=0.3378  recall=0.4905  threshold=0.2066
+h=60 M0    full  feats=20 rounds=  52    23s  pr_auc=0.2690  roc_auc=0.9339  f1=0.3295  precision=0.2735  recall=0.4145  threshold=0.1592
+h=60 M4    reg   feats=56 rounds=1180   258s  mae_bikes=2.4176  rmse_bikes=3.9052  mae_ratio=0.0944
+h=60 M4    empty feats=56 rounds= 118    49s  pr_auc=0.3953  roc_auc=0.9080  f1=0.4192  precision=0.3660  recall=0.4906  threshold=0.2213
+h=60 M4    full  feats=56 rounds=  82    36s  pr_auc=0.3085  roc_auc=0.9445  f1=0.3488  precision=0.3105  recall=0.3978  threshold=0.1671
+h=60 M1    reg   feats=30 rounds= 513    95s  mae_bikes=2.4784  rmse_bikes=4.0212  mae_ratio=0.0965
+h=60 M1    empty feats=30 rounds=  64    27s  pr_auc=0.3716  roc_auc=0.9029  f1=0.4076  precision=0.3497  recall=0.4885  threshold=0.2107
+h=60 M1    full  feats=30 rounds=  75    28s  pr_auc=0.2865  roc_auc=0.9387  f1=0.3340  precision=0.2916  recall=0.3909  threshold=0.1740
+h=60 M2    reg   feats=41 rounds=1737   341s  mae_bikes=2.4164  rmse_bikes=3.9080  mae_ratio=0.0943
+h=60 M2    empty feats=41 rounds= 135    45s  pr_auc=0.3922  roc_auc=0.9070  f1=0.4178  precision=0.3716  recall=0.4772  threshold=0.2182
+h=60 M2    full  feats=41 rounds=  80    31s  pr_auc=0.3071  roc_auc=0.9427  f1=0.3472  precision=0.2918  recall=0.4286  threshold=0.1642
+h=60 M3    reg   feats=51 rounds=1911   339s  mae_bikes=2.4229  rmse_bikes=3.9118  mae_ratio=0.0946
+h=60 M3    empty feats=51 rounds= 137    38s  pr_auc=0.3905  roc_auc=0.9069  f1=0.4158  precision=0.3614  recall=0.4895  threshold=0.2209
+h=60 M3    full  feats=51 rounds=  82    29s  pr_auc=0.3054  roc_auc=0.9432  f1=0.3437  precision=0.3093  recall=0.3867  threshold=0.1598
+h=60 M4-B  reg   feats=46 rounds= 747   130s  mae_bikes=2.5206  rmse_bikes=4.0570  mae_ratio=0.0981
+h=60 M4-B  empty feats=46 rounds=  57    26s  pr_auc=0.3649  roc_auc=0.8996  f1=0.4056  precision=0.3444  recall=0.4934  threshold=0.2126
+h=60 M4-B  full  feats=46 rounds=  45    21s  pr_auc=0.2781  roc_auc=0.9375  f1=0.3357  precision=0.2773  recall=0.4253  threshold=0.1451
+h=60 M4-C  reg   feats=45 rounds= 558    94s  mae_bikes=2.4600  rmse_bikes=3.9826  mae_ratio=0.0958
+h=60 M4-C  empty feats=45 rounds=  57    22s  pr_auc=0.3793  roc_auc=0.9050  f1=0.4112  precision=0.3616  recall=0.4764  threshold=0.2095
+h=60 M4-C  full  feats=45 rounds=  50    19s  pr_auc=0.2948  roc_auc=0.9410  f1=0.3417  precision=0.2973  recall=0.4018  threshold=0.1549
+h=60 M4-D  reg   feats=46 rounds=1691   274s  mae_bikes=2.4061  rmse_bikes=3.8910  mae_ratio=0.0939
+h=60 M4-D  empty feats=46 rounds= 165    45s  pr_auc=0.3952  roc_auc=0.9081  f1=0.4187  precision=0.3667  recall=0.4881  threshold=0.2129
+h=60 M4-D  full  feats=46 rounds= 101    31s  pr_auc=0.3086  roc_auc=0.9445  f1=0.3514  precision=0.2994  recall=0.4253  threshold=0.1723
+
+done

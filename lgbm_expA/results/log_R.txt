@@ -1,0 +1,18 @@
+profile: ..\lgbm\work\profile.npz  train from 2026-09-01  files sep_nov
+
+=== R h=15  train pool 11,639,599 (sampled 2,000,000, from 09-01)  val 1,209,017  test 2,386,955  load 6s
+h=15 reg   rounds= 680   167s  mae_bikes=1.1985  rmse_bikes=2.1942  mae_ratio=0.0477
+h=15 empty rounds=  50    33s  pr_auc=0.6398  roc_auc=0.9636  f1=0.6090  precision=0.5810  recall=0.6399
+h=15 full  rounds=  48    29s  pr_auc=0.5965  roc_auc=0.9828  f1=0.5675  precision=0.5198  recall=0.6247
+
+=== R h=30  train pool 11,637,739 (sampled 2,000,000, from 09-01)  val 1,207,212  test 2,379,738  load 8s
+h=30 reg   rounds=1042   239s  mae_bikes=1.7135  rmse_bikes=2.9382  mae_ratio=0.0678
+h=30 empty rounds=  63    42s  pr_auc=0.5179  roc_auc=0.9423  f1=0.5157  precision=0.4627  recall=0.5825
+h=30 full  rounds=  56    36s  pr_auc=0.4590  roc_auc=0.9705  f1=0.4638  precision=0.4060  recall=0.5408
+
+=== R h=60  train pool 11,634,020 (sampled 2,000,000, from 09-01)  val 1,203,602  test 2,368,906  load 8s
+h=60 reg   rounds=1583   345s  mae_bikes=2.3045  rmse_bikes=3.7148  mae_ratio=0.0904
+h=60 empty rounds=  65    44s  pr_auc=0.4121  roc_auc=0.9155  f1=0.4339  precision=0.3801  recall=0.5054
+h=60 full  rounds=  49    35s  pr_auc=0.3348  roc_auc=0.9510  f1=0.3727  precision=0.3122  recall=0.4622
+
+done

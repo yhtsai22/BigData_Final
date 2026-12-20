@@ -1,0 +1,16 @@
+train 2,000,000 val 1,203,602 test 2,368,906
+tag rates in test rows: {'near_mrt_200': 0.19, 'near_school_100': 0.385, 'in_school': 0.052}
+stations whose capacity now differs from the profile-period mean (test rows): 0.061
+G1_tags_only       reg   feats=61 rounds=1179  233s  mae_bikes=2.3063  rmse_bikes=3.7256  mae_ratio=0.0904
+G1_tags_only       empty feats=61 rounds=  93   40s  pr_auc=0.4116  roc_auc=0.9155  f1=0.4340  precision=0.3795  recall=0.5067
+G1_tags_only       full  feats=61 rounds=  45   25s  pr_auc=0.3345  roc_auc=0.9508  f1=0.3719  precision=0.3155  recall=0.4530
+G2_dist_plus_tags  reg   feats=69 rounds=1373  258s  mae_bikes=2.3036  rmse_bikes=3.7140  mae_ratio=0.0903
+G2_dist_plus_tags  empty feats=69 rounds=  94   45s  pr_auc=0.4119  roc_auc=0.9153  f1=0.4337  precision=0.3824  recall=0.5009
+G2_dist_plus_tags  full  feats=69 rounds=  49   29s  pr_auc=0.3354  roc_auc=0.9510  f1=0.3736  precision=0.3346  recall=0.4228
+G3_counts          reg   feats=73 rounds=1573  300s  mae_bikes=2.3050  rmse_bikes=3.7138  mae_ratio=0.0904
+G3_counts          empty feats=73 rounds=  76   41s  pr_auc=0.4130  roc_auc=0.9155  f1=0.4336  precision=0.3921  recall=0.4848
+G3_counts          full  feats=73 rounds=  55   33s  pr_auc=0.3340  roc_auc=0.9513  f1=0.3721  precision=0.3210  recall=0.4427
+C1_profile_capacity reg   feats=68 rounds=1037  203s  mae_bikes=2.3043  rmse_bikes=3.7186  mae_ratio=0.0903
+C1_profile_capacity empty feats=68 rounds=  69   37s  pr_auc=0.4122  roc_auc=0.9153  f1=0.4333  precision=0.3889  recall=0.4891
+C1_profile_capacity full  feats=68 rounds=  60   34s  pr_auc=0.3328  roc_auc=0.9513  f1=0.3708  precision=0.3236  recall=0.4340
+done

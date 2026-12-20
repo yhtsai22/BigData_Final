@@ -1,0 +1,67 @@
+start 01:08
+
+=== h=15  train 11,639,599 (sampled 2,000,000)  val 1,209,017  test 2,386,955  load 16s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  15  persistence    reg     1.2655      2.3887     0.0499     NaN      NaN     NaN        NaN     NaN
+1  15     hist_avg    reg     4.2611      6.0197     0.1583     NaN      NaN     NaN        NaN     NaN
+2  15  persistence  empty        NaN         NaN        NaN  0.4614   0.9446  0.5878     0.5877  0.5879
+3  15     hist_avg  empty        NaN         NaN        NaN  0.2355   0.8036  0.3193     0.2683  0.3941
+4  15  persistence   full        NaN         NaN        NaN  0.4257   0.9704  0.5467     0.5467  0.5468
+5  15     hist_avg   full        NaN         NaN        NaN  0.1545   0.8190  0.2450     0.2029  0.3091
+h=15 M5    reg   feats=66 rounds= 695   138s  mae_bikes=1.1984  rmse_bikes=2.1932  mae_ratio=0.0477
+h=15 M5    empty feats=66 rounds=  65    28s  pr_auc=0.6395  roc_auc=0.9637  f1=0.6092  precision=0.5703  recall=0.6539  threshold=0.3048
+h=15 M5    full  feats=66 rounds=  36    18s  pr_auc=0.5968  roc_auc=0.9826  f1=0.5682  precision=0.5215  recall=0.6242  threshold=0.2890
+
+=== h=30  train 11,637,739 (sampled 2,000,000)  val 1,207,212  test 2,379,738  load 16s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  30  persistence    reg     1.9219      3.4306     0.0750     NaN      NaN     NaN        NaN     NaN
+1  30     hist_avg    reg     4.2632      6.0219     0.1584     NaN      NaN     NaN        NaN     NaN
+2  30  persistence  empty        NaN         NaN        NaN  0.3424   0.9097  0.4677     0.4677  0.4677
+3  30     hist_avg  empty        NaN         NaN        NaN  0.2353   0.8035  0.3189     0.2682  0.3932
+4  30  persistence   full        NaN         NaN        NaN  0.2928   0.9423  0.4169     0.4168  0.4170
+5  30     hist_avg   full        NaN         NaN        NaN  0.1545   0.8191  0.2449     0.2029  0.3089
+h=30 M5    reg   feats=66 rounds= 842   164s  mae_bikes=1.7137  rmse_bikes=2.9389  mae_ratio=0.0678
+h=30 M5    empty feats=66 rounds=  54    27s  pr_auc=0.5182  roc_auc=0.9422  f1=0.5157  precision=0.4689  recall=0.5730  threshold=0.2717
+h=30 M5    full  feats=66 rounds=  47    23s  pr_auc=0.4586  roc_auc=0.9703  f1=0.4638  precision=0.4161  recall=0.5239  threshold=0.2335
+
+=== h=60  train 11,634,020 (sampled 2,000,000)  val 1,203,602  test 2,368,906  load 16s
+    h        model   task  mae_bikes  rmse_bikes  mae_ratio  pr_auc  roc_auc      f1  precision  recall
+0  60  persistence    reg     2.8392      4.8275     0.1091     NaN      NaN     NaN        NaN     NaN
+1  60     hist_avg    reg     4.2652      6.0237     0.1585     NaN      NaN     NaN        NaN     NaN
+2  60  persistence  empty        NaN         NaN        NaN  0.2396   0.8541  0.3511     0.3513  0.3510
+3  60     hist_avg  empty        NaN         NaN        NaN  0.2353   0.8036  0.3186     0.2682  0.3922
+4  60  persistence   full        NaN         NaN        NaN  0.1777   0.8888  0.2892     0.2892  0.2893
+5  60     hist_avg   full        NaN         NaN        NaN  0.1544   0.8194  0.2451     0.2032  0.3087
+h=60 M5    reg   feats=66 rounds=1508   278s  mae_bikes=2.3057  rmse_bikes=3.7137  mae_ratio=0.0904
+h=60 M5    empty feats=66 rounds=  95    36s  pr_auc=0.4112  roc_auc=0.9152  f1=0.4325  precision=0.3739  recall=0.5130  threshold=0.2238
+h=60 M5    full  feats=66 rounds=  58    27s  pr_auc=0.3349  roc_auc=0.9514  f1=0.3722  precision=0.3307  recall=0.4255  threshold=0.1877
+
+done
+M5 done 01:22
+    h   model   task  mae_bikes  rmse_bikes  mae_ratio  threshold  pr_auc  roc_auc      f1  precision  recall
+0  15  linear    reg     1.3705      2.3053     0.0543        NaN     NaN      NaN     NaN        NaN     NaN
+1  15  linear  empty        NaN         NaN        NaN     0.7704  0.5437   0.9550  0.5677     0.5004  0.6559
+2  15  linear   full        NaN         NaN        NaN     0.8232  0.4695   0.9773  0.5212     0.4326  0.6552
+    h   model   task  mae_bikes  rmse_bikes  mae_ratio  threshold  pr_auc  roc_auc      f1  precision  recall
+0  30  linear    reg     2.0079      3.2003     0.0786        NaN     NaN      NaN     NaN        NaN     NaN
+1  30  linear  empty        NaN         NaN        NaN     0.7296  0.4232   0.9266  0.4700     0.4047  0.5604
+2  30  linear   full        NaN         NaN        NaN     0.7913  0.3370   0.9579  0.4133     0.3332  0.5440
+    h   model   task  mae_bikes  rmse_bikes  mae_ratio  threshold  pr_auc  roc_auc      f1  precision  recall
+0  60  linear    reg     2.8043      4.2351     0.1081        NaN     NaN      NaN     NaN        NaN     NaN
+1  60  linear  empty        NaN         NaN        NaN     0.6946  0.3156   0.8842  0.3802     0.3260  0.4561
+2  60  linear   full        NaN         NaN        NaN     0.7950  0.2239   0.9223  0.3101     0.2572  0.3905
+linear done 01:24
+loaded M5 forecasts h=15: 2,386,955 rows
+loaded M5 forecasts h=30: 2,379,738 rows
+loaded M5 forecasts h=60: 2,368,906 rows
+2026-11-15 2s
+2026-11-16 3s
+2026-11-17 5s
+2026-11-18 7s
+Traceback (most recent call last):
+  File "C:\Users\sandy\Desktop\BigData\Project\lgbm\fleet_sim.py", line 175, in <module>
+    r = run_scene(i0, i1, name, h, log=lg)
+  File "C:\Users\sandy\Desktop\BigData\Project\lgbm\fleet_sim.py", line 85, in run_scene
+    pos = rng.choice(alive, N_TRUCKS, replace=False)      # same start for every policy (same seed)
+  File "numpy/random/_generator.pyx", line 874, in numpy.random._generator.Generator.choice
+ValueError: a cannot be empty unless no samples are taken
