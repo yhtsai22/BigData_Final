@@ -413,7 +413,7 @@ function aFeatures(ctx, sec) {
   const st = (lay) => (ABL ? ABL.find((r) => r.h === 60 && r.layer === lay) : null);
   const lo = (lay) => (LOO ? LOO.find((r) => r.h === 60 && r.layer_removed === lay) : null);
   const lg = (lay) => { const a = st(lay), b = lo(lay);
-    return a ? `added: ${sgn(-a.mae_reduction, 3)} bikes` + (b ? `; removed: −${f2(b.empty_pr_auc_lost, 3)} AP` : "") : "pending"; };
+    return a ? `added: ${sgn(-a.mae_reduction, 3)} bikes` + (b ? `; removed: ${sgn(-b.empty_pr_auc_lost, 3)} AP` : "") : "pending"; };
   const rows = [
     ["Recent history", "the base model (M0); largest share of split gain", "GRU over the last 2 h is the core of every variant", "Both: essential"],
     ["Calendar", lg("Calendar"), "in every variant (not ablated in the reports)", "LightGBM: strong"],
