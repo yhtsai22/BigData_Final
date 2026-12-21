@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-Hant"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>臺北 YouBike ｜調度決策重播</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152f41;background:#f1f4f6;font:14px/1.5 system-ui,"Microsoft JhengHei";font-variant-numeric:tabular-nums}
+.wrap{max-width:1550px;margin:auto;padding:16px 2.2vw}header,nav,.bar,.row,.tabs,.metrics,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.metrics{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:24px}h2{font-size:17px}h3{font-size:16px}small,.muted,footer{font-size:13px;color:#526b7c}button,select,input{font:inherit;color:inherit;accent-color:#007463}button,select{cursor:pointer;border:1px solid #d6dfe4;border-radius:8px;padding:7px 12px;background:white}button:hover,select:hover{border-color:#008172}button.on,#go{background:#006b60;color:white;border-color:#006b60}
+nav,article,aside,.bottom,details{border:1px solid #dce4e9;border-radius:14px;background:white;overflow:hidden}nav{margin:13px 0;padding:11px 15px}#time{flex:1;min-width:150px}#clock{font-size:21px}#diff{background:#e5f5f0;color:#006052;border-radius:8px;padding:7px 12px;font-weight:650}
+main{display:grid;grid-template-columns:1fr 1fr minmax(310px,.76fr);gap:12px}article,aside{min-width:0}.head,aside,.bottom,details{padding:14px 16px}article .head{border-top:4px solid #365ba6}article+article .head{border-color:#007768}.metrics{margin-top:9px;gap:5px}.metrics b{display:block;font-size:21px}canvas{display:block;width:100%}.map{background:#f6f9fa;touch-action:none;cursor:crosshair;height:clamp(355px,48vh,600px)}article .foot{padding:9px 13px}.legend{padding:10px 0;font-size:13px}.dot{border-radius:50%;height:10px;width:10px;display:inline-block;margin-right:4px}
+#tasks{width:100%;font-size:13px;margin:10px 0}aside p{margin:8px 0}aside .tabs button{flex:1;padding:6px}#route{background:#f0f6f7;border-radius:9px;margin:10px 0;padding:11px}.station{display:block;text-align:left;width:100%;margin:7px 0;padding:8px;font-weight:600;overflow-wrap:anywhere}.station small{display:block;font-weight:400;margin-top:4px}#route button.on small{color:#e2f5ed}#route small{font-size:12px}.bottom{display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:center}.bottom input{width:100%;border:1px solid #cddae1;padding:7px;border-radius:7px;margin:6px 0}#chart{height:135px;cursor:pointer}#station{font-size:17px;font-weight:700;margin-bottom:4px}.action{cursor:pointer;color:#00675b;font-weight:600}footer,details{margin-top:10px}summary{cursor:pointer}a{color:#006e64}.buttonrow{margin:8px 0}.note{font-size:13px;color:#476174}#compare{font-size:14px}.link{padding:4px 9px}#tiles{font-size:13px}
+@media(max-width:1050px){main{grid-template-columns:1fr 1fr}aside{grid-column:1/-1}.bottom{grid-template-columns:1fr}}
+@media(max-width:650px){main{grid-template-columns:1fr}h1{font-size:21px}nav{gap:6px}.map{height:330px}#diff{width:100%}button{padding:5px 8px}}
+
+body{background:#f0f4f6}.wrap{max-width:1580px}nav{margin:12px 0}nav #diff{margin-left:auto}
+.head{padding:13px 16px 10px}.head h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#365ba6;font-size:20px}
+article+article .head h2{color:#007565}.head p{margin-top:2px;color:#496276}
+.metrics{padding-top:8px;border-top:1px solid #e1e7ea;font-size:13px;color:#536679}
+.metrics b{color:#172e40}.map{height:clamp(325px,44vh,550px)}
+main{grid-template-columns:1fr 1fr 1fr minmax(320px,.85fr)}
+article:nth-of-type(2) .head{border-color:#5b5fc7}article:nth-of-type(2) .head h2{color:#5b5fc7}article:nth-of-type(3) .head{border-color:#007768}article:nth-of-type(3) .head h2{color:#007565}
+aside{padding:15px 17px}.duo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.duo>div{background:#edf3fb;color:#244b91;border-radius:10px;padding:8px 12px}
+.duo>div:nth-child(2){background:#eeeefb;color:#3f43a8}.duo>div:nth-child(3){background:#e4f5ef;color:#006658}.duo strong{display:block;font-size:15px;white-space:nowrap}.duo span{font-size:11.5px}.duo>div{padding:7px 8px!important}
+#station{font-size:20px;line-height:1.4;margin:9px 0 3px}#chart{height:128px}
+#story{line-height:1.65}#example{background:#f1f6f7;border-radius:10px;padding:10px 12px;margin-top:9px}
+#example p{margin-top:0}#example button{padding:5px 8px;font-size:13px}
+#lookup{margin-top:10px}#search{width:100%;font-size:14px;padding:7px 10px;border-radius:7px;border:1px solid #c5d4dc}
+#loc{font-size:13px}#taskBox h2{margin-top:14px}#route{background:none;padding:0}
+.station{padding:9px 11px;border-left:3px solid #b5c6ce;border-radius:0;background:#f5f8fa;font-weight:400}.station small{margin-top:2px}
+#why{font-size:14px}.foot{border-top:1px solid #edf1f3;font-size:13px}.foot button{font-size:13px}
+#clock{min-width:58px}.bar .legend{padding:8px 0}#delta{color:#142d41;font-weight:650}
+#context{color:#526b7c;margin:5px 0}#detailHead{font-size:13px}#detailHead button{font-size:13px}
+#tasks{max-width:100%}#hint{margin:4px 0 0;color:#526b7c}#tips{margin-top:9px}
+@media(max-width:1300px){main{grid-template-columns:1fr 1fr 1fr}aside{grid-column:1/-1}.map{height:340px}}
+@media(max-width:650px){main{grid-template-columns:1fr}.map{height:285px}aside{grid-row:1}.head h2{font-size:18px}#diff{width:100%}}
+</style>
+<div class="wrap">
+<header><div><small>臺北市 · YouBike　／　2026.11.02　週一</small><h1>提前預測，能減少空站與滿站嗎？</h1><p id="hint">三組重播同一時段，同樣 10 台車，只有預測方法不同。點站點比車數，點車號看搬運過程。</p></div>
+<div class="tabs" id="period"><button class="on">早上 07:00</button><button>中午 12:00</button><button>傍晚 17:00</button></div></header>
+<nav><button id="go">▶ 播放</button><strong id="clock"></strong><input type="range" min="0" max="210" value="0" id="time" aria-label="模擬分鐘"><select id="rate" aria-label="速度"><option value="450">慢速</option><option selected value="200">一般</option><option value="75">快速</option></select><button id="reset">起點</button><button id="end">結算</button><div id="diff"></div></nav>
+<main>
+<article><div class="head"><h2>Persistence <small>沿用現在的車數</small></h2><p>假設一小時後的車數維持不變。</p><div class="metrics"></div></div><canvas class="map"></canvas><div class="foot bar"><span></span><button class="link jobs">查看派車紀錄</button></div></article>
+<article><div class="head"><h2>ST-GNN <small>圖神經網路預測</small></h2><p>用 ST-GNN（集成）估計一小時後的車數。</p><div class="metrics"></div></div><canvas class="map"></canvas><div class="foot bar"><span></span><button class="link jobs">查看派車紀錄</button></div></article>
+<article><div class="head"><h2>LightGBM <small>梯度提升樹預測</small></h2><p>用 LightGBM 估計一小時後的車數。</p><div class="metrics"></div></div><canvas class="map"></canvas><div class="foot bar"><span></span><button class="link jobs">查看派車紀錄</button></div></article>
+<aside><div id="place">
+<div class="bar"><b>單站比較</b><button id="exampleBack" class="link">看示範站差異</button></div>
+<div id="station"></div><div class="bar"><small id="context"></small><a href="#" id="loc" target="_blank" rel="noopener">外部地圖 ↗</a></div>
+<div class="duo"><div>Persistence<strong id="v0"></strong><span id="s0"></span></div><div>ST-GNN<strong id="v1"></strong><span id="s1"></span></div><div>LightGBM<strong id="v2"></strong><span id="s2"></span></div></div>
+<div class="bar" id="tips"><b>本站可借車數</b><small>紫線為滿站上限 · 點圖跳轉</small></div>
+<canvas id="chart"></canvas>
+<div id="example"><div id="delta"></div><p id="story"></p><div class="row" id="steps"></div></div>
+<div id="lookup"><input id="search" list="names" placeholder="搜尋其他站點，例如港墘" aria-label="搜尋站點"><datalist id="names"></datalist></div>
+</div>
+<div hidden id="taskBox"><div id="detailHead" class="bar"><button id="back">← 返回單站比較</button><button id="fit">定位路線</button></div>
+<h2 id="method"></h2><select id="tasks" aria-label="選擇這個方法的派車紀錄"></select>
+<h3 id="phase"></h3><div id="route"></div><div id="why"></div>
+<div class="row buttonrow"><button id="begin">看出發</button><button id="finish">看結果</button></div><div id="outcome" class="note"></div>
+</div></aside>
+</main>
+<div class="bar"><div class="legend"><span><i class="dot" style="background:#c64328"></i>無車可借</span><span><i class="dot" style="background:#754aba"></i>無位可還</span><span>灰點 可借可還</span><span>方框 調度車</span><span>黑圈 選取站點</span></div>
+<div class="row"><button id="minus">−</button><button id="plus">＋</button><button id="home">全市</button><button id="tiles" hidden>街道底圖</button><span id="attr" hidden>© <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span></div></div>
+<details><summary>怎麼讀這個模擬？</summary><p>全市空滿累計是自開場至目前各站無車可借或無位可還的分鐘數總和，越少越好。單站卡片顯示當下可借車數與可還空位，摘要比較整場的空站與滿站時間，缺資料的分鐘不計。三個示範站刻意選取有明顯差異的案例，不能拿單一站點推論整體成效。每個時段獨立初始化。兩組使用相同 10 台車、每車 20 輛、每場全車隊 150 公里上限。每 10 分鐘決策，單趟最多 30 分鐘，最後 30 分鐘只完成在途任務。</p><p>每站安全範圍是當下可借車數與可還空位合計的 20%～80%，向內取整。預測組把原始 P50 相對當時觀測的變化加在模擬庫存上，缺值沿用當下。優先選擇每分鐘能減少較多庫存偏離的可行配對，取送時重新檢查庫存。改送任務則找有安全空間且每輛配送時間短的站。</p><p>車輛位置按取送時間內插，線段僅示意，里程按直線距離 × 1.3 估算。歷史淨變化可能包含原有調度。地圖呈現模擬結果，無法推算實際借還失敗人次。</p></details>
+<footer>FOOTER_HERE這裡只重播 11/2 三場。拖曳平移，滾輪同步縮放。<span id="net"></span></footer></div>
+<script>
+DATA_HERE
+const $=s=>document.getElementById(s),all=s=>[...document.querySelectorAll(s)],maps=all('.map'),colors=['#365ba6','#5b5fc7','#007565'];
+let side=2,idx=0,d,focus,task,hour,n,cap,t=0,timer,scale,center,baseScale,home,online=false;
+const fmt=m=>String(hour+Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),num=x=>x.toLocaleString('en-US'),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const tabs=(id,k)=>all('#'+id+' button').forEach((b,i)=>b.classList.toggle('on',i===k));
+let detail=false,example,exampleMinute;
+const methods=['Persistence','ST-GNN','LightGBM'];
+const live=k=>!d.panels[k].missing;
+function mount(k){
+ stop();idx=k;hour=[7,12,17][k];tabs('period',k);t=0;side=2;d=cases[k];n=d.names.length;cap=atob(d.cap);
+ d.xy=d.coords.map(([x,y])=>[(x+180)/360,(1-Math.asinh(Math.tan(y*Math.PI/180))/Math.PI)/2]);
+ const xs=d.xy.map(p=>p[0]),ys=d.xy.map(p=>p[1]);let x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+ home=[x+w/2,y+h/2];center=home.slice();baseScale=Math.min((maps[0].clientWidth-45)/w,(maps[0].clientHeight-45)/h);scale=baseScale;
+ d.panels.forEach(p=>{if(p.missing)return;p.b=atob(p.stock);p.stats=[];let sum=0;p.tasks.sort((a,b)=>a.start-b.start||a.truck-b.truck);
+ for(let m=0;m<=210;m++){let e=0,f=0;for(let j=m*n;j<(m+1)*n;j++){const c=cap.charCodeAt(j);if(c){const v=p.b.charCodeAt(j);e+=v===0;f+=v===c}}p.stats.push([e,f,sum]);sum+=e+f}
+ if(p.stats[210][2]!==p.total)throw Error('total mismatch')});
+ $('search').value='';$('names').replaceChildren(...d.names.map(name=>new Option(name,name)));
+ const name=['臺大男八舍東側','景平公園','瑞湖陽光街口'][idx];example=d.names.indexOf(name);
+ if(example<0)throw Error(name);
+ exampleMinute=Array.from({length:210},(_,m)=>m).find(m=>{let j=m*n+example;return (d.panels[0].b.charCodeAt(j)===0)!==(d.panels[2].b.charCodeAt(j)===0)});
+ showStation(example);
+}
+function showExample(){stop();t=exampleMinute;scale=baseScale;center=home.slice();showStation(example)}
+function showStation(i){detail=false;focus=i;$('search').value='';$('place').hidden=false;$('taskBox').hidden=true;draw()}
+function select(k,a){if(!live(k))return;stop();side=k;task=a;focus=a.target;detail=true;$('place').hidden=true;$('taskBox').hidden=false;$('method').textContent=methods[k]+' 的派車紀錄';
+ $('tasks').replaceChildren(...d.panels[k].tasks.map((z,j)=>new Option(fmt(z.start)+' · '+(z.truck+1)+' 號 → '+d.names[z.target],j,false,z===a)));draw()}
+function nearestJob(k){const ps=d.panels[k].tasks;return ps.find(z=>z.start<=t&&z.end>t)||ps.filter(z=>z.start<=t).at(-1)||ps[0]}
+function jumpToJob(k,a){t=a.start;select(k,a);fit()}
+function jump(m){stop();t=+m;draw()}
+function fit(){let ps=[task.origin,task.i,task.target].filter(i=>i>=0).map(i=>d.xy[i]);const axes=[0,1].map(j=>ps.map(p=>p[j]));center=axes.map(a=>(Math.max(...a)+Math.min(...a))/2);scale=Math.min(baseScale*16,...axes.map((a,i)=>(i?maps[0].clientHeight:maps[0].clientWidth)*.65/Math.max(Math.max(...a)-Math.min(...a),1e-8)));renderMaps()}
+function setup(c){const w=c.clientWidth,h=c.clientHeight;if(c.width!=w*2||c.height!=h*2){c.width=w*2;c.height=h*2}let g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);return [g,w,h]}
+function pos(p,w,h){return [(p[0]-center[0])*scale+w/2,(p[1]-center[1])*scale+h/2]}
+const tiles=new Map();
+function streets(g,w,h){
+ const z=clamp(Math.round(Math.log2(scale/256)),10,17),size=scale/2**z;
+ let [x,y]=pos([0,0],w,h);
+ for(let i=Math.floor(-x/size);i<(w-x)/size;i++)for(let j=Math.floor(-y/size);j<(h-y)/size;j++){
+ const key=z+'/'+i+'/'+j;let img=tiles.get(key);
+ if(!img){img=new Image();tiles.set(key,img);img.onload=()=>{if(online)requestAnimationFrame(renderMaps)};img.onerror=()=>{$('net').textContent='部分街道圖磚無法載入，可關閉底圖。'};img.src='https://tile.openstreetmap.org/'+key+'.png'}
+ if(img.naturalWidth){g.globalAlpha=.55;g.drawImage(img,x+i*size,y+j*size,size+.5,size+.5);g.globalAlpha=1}
+ }}
+function renderMaps(){maps.forEach((c,k)=>{
+ if(!live(k)){const [g,w,h]=setup(c);g.fillStyle='#5b5fc7';g.font='bold 17px system-ui';g.textAlign='center';g.fillText('等待 ST-GNN 預測資料',w/2,h/2-6);g.font='13px system-ui';g.fillStyle='#536679';g.fillText('收到預測檔後會在這裡重播',w/2,h/2+18);
+ c.points=[];c.cars=[];all('.metrics')[k].innerHTML='<div>空站<b>–</b></div><div>滿站<b>–</b></div><div>全市空滿累計（分）<b>–</b></div>';all('.foot span')[k].textContent='等待資料';return}
+ const [g,w,h]=setup(c),p=d.panels[k],pts=d.xy.map(v=>pos(v,w,h)),cars=p.starts.map(i=>pts[i]);
+ if(online)streets(g,w,h);
+ const dot=([x,y],r,color)=>{g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ const risk=[],labels=[];
+ pts.forEach(([x,y],i)=>{if(x<0||y<0||x>w||y>h)return;let j=t*n+i,b=p.b.charCodeAt(j),v=cap.charCodeAt(j);if(!v)return;
+ if(!b||b===v)risk.push([i,b]);else dot(pts[i],Math.min(3,1.55*scale/baseScale),'#b4c5ce');
+ if(d.names[i].startsWith('捷運')&&x>36&&x<w-40&&y>20&&y<h-24&&!labels.some(a=>Math.abs(a[0]-x)<100&&Math.abs(a[1]-y)<72))labels.push([x,y,d.names[i].split('(')[0].slice(2)])});
+ g.font='12px system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#ffffffdd';g.fillStyle='#456071';for(let [x,y,name] of labels){g.strokeText(name,x,y-5);g.fillText(name,x,y-5)}
+ for(let [i,b] of risk)dot(pts[i],scale>baseScale*2?4:2.7,b?'#754aba':'#c64328');
+ let active=0,delivered=0;function path(A,B,color,width,dash=[]){g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke();g.setLineDash([])}
+ for(const a of p.tasks){if(t<a.start)continue;if(t>=a.end){cars[a.truck]=pts[a.j];delivered+=a.delivered;continue}
+ active++;const second=a.i>=0&&t>=a.pickup,A=pts[second?a.i:a.origin],B=pts[a.i>=0&&!second?a.i:a.j],start=second?a.pickup:a.start,end=a.i>=0&&!second?a.pickup:a.end;
+ path(A,B,colors[k],1.5);cars[a.truck]=A.map((v,j)=>v+(B[j]-v)*(t-start)/(end-start))}
+ if(detail&&k===side){let prev=task.origin;for(let j of [task.i,task.target])if(j>=0){path(pts[prev],pts[j],'#162e43',2.5,[5,3]);prev=j}}
+ g.beginPath();g.arc(...pts[focus],11,0,7);g.strokeStyle='#102633';g.lineWidth=2;g.stroke();
+ cars.forEach(([x,y],i)=>{const sel=detail&&k===side&&task.truck===i;g.fillStyle=sel?'#122333':colors[k];g.fillRect(x-9,y-9,18,18);g.fillStyle='white';g.font='bold 11px system-ui';g.fillText(i+1,x,y+4)});
+ c.points=pts;c.cars=cars;
+ let [e,f,sum]=p.stats[t];all('.metrics')[k].innerHTML='<div>空站<b>'+e+'</b></div><div>滿站<b>'+f+'</b></div><div>全市空滿累計（分）<b>'+num(sum)+'</b></div>';
+ all('.foot span')[k].textContent='執勤 '+active+' / 10 台　已送達 '+delivered+' 輛'+(t===210?'　行駛 '+p.km+' km':'');
+})}
+function explain(){
+ const a=task;
+ $('phase').textContent=(a.truck+1)+' 號車 · '+(t<a.start?'尚未出發':t>=a.end?a.cancelled?'取消配送':'本趟結束':a.i<0?'改送剩車':t<a.pickup?'前往取車與裝車':'載運與卸車');
+ $('route').replaceChildren();
+ const title=document.createElement('small');title.textContent=fmt(a.start)+' 派車 · 預計 '+fmt(a.due)+' 完成 · 計畫 '+a.planned+' 輛';$('route').append(title);
+ for(const [i,v,c,p,miss] of a.decision){
+ let b=document.createElement('div');b.className='station';
+ const bold=document.createElement('b');bold.textContent=(i===a.i?'從這裡載走　':'送到這裡　')+d.names[i];b.append(bold);
+ let s=document.createElement('small');s.textContent=fmt(a.start)+' 有 '+v+' 輛，'+fmt(a.start+60)+' 估計 '+p.toFixed(1)+' 輛'+(miss?'（缺值沿用）':'')+'。安全範圍 '+Math.ceil(.2*c)+' 至 '+Math.floor(.8*c)+' 輛。';b.append(s);
+ let link=document.createElement('button');link.className='link';link.textContent='比較此站 ↗';link.onclick=()=>{showStation(i)};b.append(link);$('route').append(b)}
+ $('why').textContent=a.i<0?'優先處理車上剩下的 '+a.cargo+' 輛車。':'估計一小時後，前一站車太多、後一站車不夠。系統同時考慮能改善多少與所需時間。';
+ $('outcome').textContent=t>=a.end?(a.cancelled?'無車可取，取消後半趟。':(a.i<0?'改送':'取走 '+a.taken+' 輛')+'，送達 '+a.delivered+' 輛，車上剩 '+a.remaining+' 輛。')+' 估計 '+a.km.toFixed(2)+' km。':'點「看結果」查看實際送達數量。'
+}
+function graph(){
+ const [g,w,h]=setup($('chart')),x=m=>40+(w-68)*m/210;
+ let max=1;
+ for(let i=0;i<=210;i++)max=Math.max(max,cap.charCodeAt(i*n+focus));
+ const y=v=>h-25-(h-38)*v/max;
+ g.font='12px system-ui';g.textAlign='right';g.fillStyle='#536679';
+ for(let v of [0,Math.round(max/2),max]){g.fillText(v,32,y(v)+4);g.fillStyle='#d9e3e7';g.fillRect(40,y(v),w-68,1);g.fillStyle='#536679'}
+ g.textAlign='center';for(let i=0;i<=210;i+=w>450?30:70)g.fillText(fmt(i),x(i),h-5);
+ g.beginPath();g.strokeStyle='#754aba';g.lineWidth=1.6;
+ for(let m=0;m<=210;m++){
+ const limit=cap.charCodeAt(m*n+focus);
+ if(!limit)continue;
+ if(!m||!cap.charCodeAt((m-1)*n+focus))g.moveTo(x(m),y(limit));
+ else g.lineTo(x(m),y(limit));
+ g.lineTo(x(Math.min(m+1,210)),y(limit))}
+ g.stroke();
+ d.panels.forEach((p,k)=>{if(p.missing)return;g.strokeStyle=colors[k];g.lineWidth=k?2.5:2;g.setLineDash(k?[6,4]:[]);g.beginPath();let seen=false;for(let m=0;m<=210;m++){
+ let j=m*n+focus;if(!cap.charCodeAt(j)){seen=false;continue}
+ g[seen?'lineTo':'moveTo'](x(m),y(p.b.charCodeAt(j)));seen=true}g.stroke()});
+ g.setLineDash([]);g.fillStyle='#233849';g.fillRect(x(t),6,1,h-27);
+ const j=t*n+focus,c=cap.charCodeAt(j);
+ $('station').textContent=d.names[focus];
+ $('context').textContent=fmt(t)+' 模擬站況';
+ let count=0,empty=[0,0,0],full=[0,0,0],jobs=[];
+ for(let k=0;k<3;k++){
+ if(!live(k)){$('v'+k).textContent='等待資料';$('s'+k).textContent='';continue}
+ const p=d.panels[k],b=p.b.charCodeAt(j);
+ $('v'+k).textContent=c?b+' 輛可借':'無資料';
+ for(let m=0;m<210;m++){
+ const l=m*n+focus,limit=cap.charCodeAt(l),v=p.b.charCodeAt(l);
+ if(!limit)continue;
+ if(!k)count++;
+ if(!v)empty[k]++;
+ if(v===limit)full[k]++}
+ $('s'+k).textContent=c?(c-b)+' 個空位可還':'';
+ for(const a of p.tasks)if(a.target===focus&&a.delivered>0||a.i===focus&&a.taken>0)jobs.push([k,a])
+ }
+ const summary=[];
+ for(const [label,minutes] of [['空站',empty],['滿站',full]])for(const k of [1,2]){if(!live(k))continue;
+ const diff=minutes[0]-minutes[k];
+ if(diff)summary.push(methods[k]+(diff>0?' 少':' 多')+label+' '+Math.abs(diff)+' 分鐘');
+ else if(minutes[0])summary.push(methods[k]+' 與 Persistence 皆'+label+' '+minutes[0]+' 分鐘')}
+ $('delta').textContent=!count?'本場無有效觀測':summary.length?'整場比較（相對 Persistence）｜'+summary.join('，'):count===210?'整場各組都能借車、還車':'有資料時各組都能借車、還車';
+ const steps=$('steps');steps.replaceChildren();
+ function action(txt,fn){const el=document.createElement('button');el.textContent=txt;el.onclick=fn;steps.append(el)}
+ if(jobs.length){
+ const [k,a]=jobs.sort((a,b)=>Math.abs(t-a[1].end)-Math.abs(t-b[1].end))[0],incoming=a.target===focus;
+ $('story').textContent=(focus===example?'示範案例 · ':'')+methods[k]+' 在 '+fmt(incoming?a.end:a.pickup)+(incoming?' 送來 '+a.delivered:' 載走 '+a.taken)+' 輛。'+(jobs.length===1?'其他方法整場未在本站搬車。':'本站共 '+jobs.length+' 筆取送，顯示接近目前時間的一筆。');
+ action('查看搬運過程',()=>jumpToJob(k,a));
+ $('exampleBack').textContent=focus===example?'看差異時刻':'看示範站差異'
+ }else{$('story').textContent='各方法整場都沒有在本站搬車。';$('exampleBack').textContent='看示範站差異'}
+ if(count<210)$('story').textContent+=' 僅計有效的 '+count+' 分鐘。';
+ const [lon,lat]=d.coords[focus];$('loc').href='https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=17/'+lat+'/'+lon;
+}
+function draw(){
+ $('time').value=t;$('clock').textContent=fmt(t);
+ const part=k=>{const diff=d.panels[0].stats[t][2]-d.panels[k].stats[t][2];return methods[k]+' '+(diff===0?'相同':(diff>0?'少 ':'多 ')+num(Math.abs(diff)))};
+ $('diff').textContent='全市相對 Persistence｜'+[1,2].filter(live).map(part).join('　')+' 站點分鐘';
+ renderMaps();if(detail)explain();else graph()
+}
+function stop(){clearInterval(timer);timer=null;$('go').textContent='▶ 播放'}
+function play(){if(t===210){t=0;draw()}$('go').textContent='Ⅱ 暫停';timer=setInterval(()=>{t++;draw();if(t===210)stop()},+$('rate').value)}
+$('go').onclick=()=>timer?stop():play();$('rate').onchange=()=>{if(timer){stop();play()}};
+$('time').oninput=e=>jump(e.target.value);$('end').onclick=()=>jump(210);$('reset').onclick=()=>jump(0);
+$('fit').onclick=fit;$('begin').onclick=()=>jump(task.start);$('finish').onclick=()=>jump(task.end);
+$('tasks').onchange=e=>{stop();let a=d.panels[side].tasks[+e.target.value];t=a.start;select(side,a);fit()};
+all('#period button').forEach((b,i)=>b.onclick=()=>mount(i));
+$('back').onclick=()=>{stop();showStation(focus)};$('exampleBack').onclick=showExample;
+all('.jobs').forEach((b,k)=>b.onclick=()=>{if(live(k))select(k,nearestJob(k))});
+$('chart').onclick=e=>jump(clamp(Math.round((e.offsetX-40)*210/($('chart').clientWidth-68)),0,210));
+$('search').onchange=e=>{const q=e.target.value.trim();if(!q)return;let i=d.names.indexOf(q);if(i<0)i=d.names.findIndex(s=>s.includes(q));if(i<0){e.target.setCustomValidity('找不到這個站名');e.target.reportValidity();return}stop();center=d.xy[i].slice();scale=baseScale*6;showStation(i)};
+$('search').oninput=e=>e.target.setCustomValidity('');
+function zoom(m,x=0,y=0){let prev=scale;scale=clamp(scale*m,baseScale,baseScale*32);center=center.map((v,i)=>v+[x,y][i]*(1/prev-1/scale));if(scale===baseScale)center=home.slice();renderMaps()}
+$('plus').onclick=()=>zoom(1.6);$('minus').onclick=()=>zoom(1/1.6);$('home').onclick=()=>zoom(.01);
+if(location.protocol.startsWith('http')){$('tiles').hidden=false;$('tiles').onclick=()=>{online=!online;$('tiles').classList.toggle('on',online);$('attr').hidden=!online;renderMaps()}}
+else $('net').textContent='離線版以站點座標呈現。街道底圖需透過 HTTP 開啟。';
+maps.forEach((c,k)=>{
+ let drag=null;
+ c.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.3:1/1.3,e.offsetX-c.clientWidth/2,e.offsetY-c.clientHeight/2)};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...center]};
+ c.onpointermove=e=>{if(!drag)return;center=[drag[2]-(e.clientX-drag[0])/scale,drag[3]-(e.clientY-drag[1])/scale];renderMaps()};
+ c.onpointercancel=()=>drag=null;
+ c.onpointerup=e=>{
+ if(!drag)return;const moved=Math.hypot(e.clientX-drag[0],e.clientY-drag[1]);drag=null;if(moved>4)return;
+ stop();let best=14,id=-1;
+ const near=([x,y],i)=>{let v=Math.hypot(x-e.offsetX,y-e.offsetY);if(v<best){best=v;id=i}};
+ c.cars.forEach(near);
+ if(!live(k))return;if(id>=0){const jobs=d.panels[k].tasks.filter(z=>z.truck===id);const a=jobs.find(z=>z.start<=t&&z.end>t)||jobs.filter(z=>z.start<=t).at(-1)||jobs[0];if(a)select(k,a);return}
+ c.points.forEach((pt,i)=>{if(cap.charCodeAt(t*n+i))near(pt,i)});if(id>=0)showStation(id)
+ }
+});
+window.onresize=()=>{if(d)draw()};mount(0);
+</script></html>

@@ -201,11 +201,8 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
 </details>
 <section class="card" id="opsFrame" hidden style="grid-column:1/-1;padding:0;overflow:hidden">
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)">
-    <span class="lab">Replay</span>
-    <span class="seg" id="opsModel"><button data-f="index.html" aria-pressed="true">Persistence vs LightGBM</button><button data-f="stgnn.html">Persistence vs ST-GNN</button></span>
     <span class="hint" id="opsNote" style="margin:0"></span></div>
-  <iframe id="opsIframe" title="The team's rebalancing replay" style="width:100%;height:1650px;border:0;display:block"></iframe>
-  <div id="opsMissing" hidden style="padding:40px 24px"><p class="risk" style="font-size:18px;margin:0">The ST-GNN replay page is not built yet: it needs the team's ST-GNN forecast file. Nothing is shown here until then.</p></div>
+  <iframe id="opsIframe" title="The team's rebalancing replay" style="width:100%;height:1500px;border:0;display:block"></iframe>
 </section>
 <details class="card explain" id="opsExplain" hidden>
   <summary>How this works, and how accurate it is (dispatch center)</summary>
@@ -779,17 +776,13 @@ function setView(v) {
   $("title").textContent = v === "rider" ? "Will there be a bike when I get there?" : "Where should the trucks go next?";
   $("sub").innerHTML = v === "rider"
     ? "Type where you are and where you are going. The forecast suggests the station most likely to have a bike, and the one most likely to have a free dock when you arrive."
-    : "The team's rebalancing replay: the same real station states and 10 trucks, planned by persistence (left) or by a forecast (right): LightGBM or ST-GNN. Play the 210 minutes, click a truck or a station.";
+    : "The team's rebalancing replay: the same real station states and 10 trucks, planned by persistence, by ST-GNN or by LightGBM. Play the 210 minutes, click a truck or a station.";
   if (v === "rider") { if (S.O || S.Dst) fitRide(); else fitAll(); } else fitAll();
   update();
 }
-async function openReplay(f) {
-  document.querySelectorAll("#opsModel button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === f));
-  let ok = true;
-  try { ok = (await fetch("dispatch/" + f, {method: "HEAD"})).ok; } catch (e) { ok = false; }
-  $("opsIframe").hidden = !ok; $("opsMissing").hidden = ok;
-  if (ok) $("opsIframe").src = "dispatch/" + f;
-  $("opsNote").textContent = "Same history and 10 trucks; only the forecast that plans the jobs differs.";
+function openReplay(f) {
+  $("opsIframe").src = "dispatch/" + f;
+  $("opsNote").textContent = "The team's replay with three fleets: persistence, ST-GNN and LightGBM. Same history and 10 trucks; only the forecast that plans the jobs differs.";
 }
 async function loadDay(day) {
   $("loading").style.display = "grid"; $("loading").textContent = "Loading " + day + "…";
@@ -874,7 +867,6 @@ $("K").onchange = e => { S.K = +e.target.value; update(); };
 $("reveal").onclick = () => { S.reveal = !S.reveal; update(); };
 $("day").onchange = e => loadDay(e.target.value);
 $("tabRider").onclick = () => setView("rider");
-document.querySelectorAll("#opsModel button").forEach(b => b.onclick = () => openReplay(b.dataset.f));
 document.querySelectorAll("#model button").forEach(b => b.onclick = () => { S.model = b.dataset.m; fitRide(); update(); });
 $("tabOps").onclick = () => setView("ops");
 $("preset").onchange = e => { const p = PRESETS[+e.target.value]; e.target.value = ""; if (p) applyPreset(p); };

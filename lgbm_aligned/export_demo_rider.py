@@ -110,6 +110,4 @@ rebal.append(dict(policy="L60", label="LightGBM +60", total=int(x.total.sum()), 
 extra = {"model": "FINAL", "threshold": thr, "rider_proactive": pd.read_csv(TAB / "rider_proactive.csv").round(4).to_dict("records"),
          "mae": mae, "rebal": rebal, "rebal_windows": int(len(x)), "gnn_source": GNN_SOURCE}
 (OUT / "extra.json").write_text(json.dumps(extra), encoding="utf-8")
-(DEMO / "dispatch").mkdir(exist_ok=True)
-shutil.copy(RL / "YouBike-compare-LightGBM.html", DEMO / "dispatch" / "index.html")
-print("summary.json, extra.json, dispatch/index.html written")
+print("summary.json, extra.json written (dispatch/index.html: rebalancing_lgbm/build_demo3.py)")
