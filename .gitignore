@@ -21,3 +21,6 @@ lgbm/demo/data_v1/
 slides/*.report.txt
 rebalancing_lgbm/work_gnn/
 rebalancing_lgbm/work_gnn_prepare_log.txt
+STGNN_Nov_Test/
+STGNN_Nov_Test.zip
+rebalancing_lgbm/add_stgnn_log.txt
