@@ -21,7 +21,7 @@ RES, TAB = HERE / "results", HERE / "results" / "tables"
 DEMO = PROJ / "lgbm" / "demo"
 OUT = DEMO / "data"
 TEAM = PROJ.parent / "repos" / "youbike_rebalancing" / "results"
-RL = PROJ / "rebalancing_lgbm" / "work"
+RL = PROJ / "rebalancing_lgbm" / "work_recv"  # forecasts from received records only (run_recv.sh)
 H = [15, 30, 60]
 
 if not (DEMO / "data_v1").exists():

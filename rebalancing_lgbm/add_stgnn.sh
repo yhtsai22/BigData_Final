@@ -18,5 +18,5 @@ got = int(w[w.policy == "L60"].total.sum())
 print("ST-GNN +60 total:", got, " team E60:", int(t.loc["E60", "total"]), " team S60:", int(t.loc["S60", "total"]))
 PY
 python -W ignore build_demo3.py dump work_gnn work_gnn/panels_gnn.json
-python build_demo3.py page work/panels_lgbm.json work_gnn/panels_gnn.json ../lgbm/demo/dispatch/index.html
+python build_demo3.py page work_recv/panels_lgbm.json work_gnn/panels_gnn.json ../lgbm/demo/dispatch/index.html
 echo "ST-GNN added to the demo"

@@ -1,7 +1,7 @@
 """Aligned evaluation (ST-GNN protocol): lgbm_expA/build_features_A.py with
   + horizon 120 min, + decision stride from argv (2 = every 10 min for the test month, 3 = every 15 min),
   + age_h<h>: minutes since the record used for the target (the ST-GNN keeps a target only if <= 15 min).
-Usage: python build_features_B.py START END TAG STRIDE   (grid: lgbm_expA/work/grid.npz, output: work/features_<TAG>.parquet)
+Usage: python build_features_B.py START END TAG STRIDE   (grid: env GRID_NPZ or lgbm_expA/work/grid.npz, output: work/features_<TAG>.parquet)
 
 
 Step 2: build the feature table (layers A-E) and targets from work/grid.npz.
@@ -16,13 +16,14 @@ Targets use t + h (h = 15, 30, 60 min).
 
 Output: work/features.parquet
 """
+import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
 DATA = Path(r"c:/Users/sandy/Desktop/BigData/Project/processed_2026-12-11/processed_2026-12-11/data/processed")
 WORK = Path(__file__).parent / "work"
-GRID = Path(__file__).parent.parent / "lgbm_expA" / "work" / "grid.npz"
+GRID = Path(os.environ.get("GRID_NPZ") or Path(__file__).parent.parent / "lgbm_expA" / "work" / "grid.npz")
 HORIZONS = {15: 3, 30: 6, 60: 12, 120: 24}  # minutes -> grid steps
 K_NEIGHBORS = 5
 FORECAST_DELAY = pd.Timedelta(hours=6, minutes=12)  # ECMWF publication delay ("realistic" rule)

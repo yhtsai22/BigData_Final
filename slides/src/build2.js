@@ -260,7 +260,7 @@ function aLgbResults(ctx, sec, notes) {
 
 // ---------- 6 LightGBM ablation table
 function aLgbAblation(ctx, sec) {
-  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · ABLATION" + PV, "Station habits, calendar and neighbours help most; weather does not",
+  const s = slide(ctx, "CONTENT", sec, "LIGHTGBM · ABLATION" + PV, "Station habits, calendar and neighbours help most; weather is mixed",
     "LightGBM 消融表。左邊是一層一層加上去（M0 只用歷史，到 M5 加上站點長期特性），右邊是從 M4 拿掉一層。消融用 200 萬列訓練，和主模型的 600 萬列不同，所以 M5 和 final 數字略有差異。");
   const vs = [["M0", "History"], ["M1", "+ Calendar"], ["M2", "+ Geo & MRT"], ["M3", "+ Weather"], ["M4", "+ Neighbors"], ["M5", "+ Station profile"]];
   const rows = vs.map(([m, n]) => [`${m}  ${n}`, f2(met(`lgbm_${m}`, 15, "reg", "mae_bikes"), 3), f2(met(`lgbm_${m}`, 30, "reg", "mae_bikes"), 3),
@@ -418,7 +418,7 @@ function aFeatures(ctx, sec) {
     ["Recent history", "the base model (M0); largest share of split gain", "GRU over the last 2 h is the core of every variant", "Both: essential"],
     ["Calendar", lg("Calendar"), "in every variant (not ablated in the reports)", "LightGBM: strong"],
     ["Location & MRT", lg("Geo & MRT"), "MRT edges in the graph; their ablation is not in the repo yet", "LightGBM: moderate"],
-    ["Weather", lg("Weather"), "observations + forecasts via FiLM; ablation not in the repo yet", "LightGBM: no gain"],
+    ["Weather", lg("Weather"), "observations + forecasts via FiLM; ablation not in the repo yet", "LightGBM: mixed"],
     ["Neighbours / graph", lg("Neighbors"), "graph worth about 1%: STID without a graph is 0.3–1.3% worse", "LightGBM: moderate; ST-GNN: ~1%"],
     ["Station habits", lg("Station profile"), "14-day mean, city anomaly, values 2–6 days ago: up to −1.3% at +120", "Both: helps"]];
   tbl(s, ["Feature group", "LightGBM (+60 min, ablation)", "ST-GNN (reports)", "Verdict"], rows,
@@ -447,7 +447,7 @@ function aErrors(ctx, sec) {
 
 // ---------- 13-14 rebalancing: the team's simulator (github.com/SkyUwU/youbike_rebalancing)
 const TEAMR = "C:/Users/sandy/Desktop/BigData/repos/youbike_rebalancing/results";
-const RLF = process.env.RL_FILE || "C:/Users/sandy/Desktop/BigData/Project/rebalancing_lgbm/work/lgbm_windows.csv";
+const RLF = process.env.RL_FILE || "C:/Users/sandy/Desktop/BigData/Project/rebalancing_lgbm/work_recv/lgbm_windows.csv";
 function csvAbs(p) {
   if (!fs.existsSync(p)) return null;
   const [h, ...rows] = fs.readFileSync(p, "utf8").trim().split(/\r?\n/);
@@ -550,7 +550,7 @@ function aConclude(ctx, sec) {
   });
   const y0 = 2.25 + ih, cw = (CW - 0.6) / 3;
   const f = [`Same test rows, two model families: at +60 min LightGBM ${f2(LG.fin[2])} and ST-GNN ${f2(GNN.ens[2])} bikes vs persistence ${f2(LG.per[2])}`,
-    "Recent history does most of the work in both; calendar, station habits and neighbours add a few percent, weather nothing; the ST-GNN graph about 1%",
+    "Recent history does most of the work in both; calendar, station habits and neighbours add a few percent, weather mixed; the ST-GNN graph about 1%",
     `Forecasts pay off in dispatch: with the same 10 trucks, the +60 min forecast cuts empty-or-full time ${pct(R.T.E60 ? 1 - R.T.E60.total / R.cur : null, 2)} (ST-GNN)` + (R.L.L60 ? ` and ${pct(R.L.L60.gain, 2)} (LightGBM) vs persistence` : " vs persistence")];
   f.forEach((t, i) => { const x = M + i * (cw + 0.3); badge(ctx, s, x, y0, i + 1); txt(s, t, { x: x + 0.55, y: y0 - 0.03, w: cw - 0.55, h: 1.05, fontSize: 13, color: ctx.C.text1 }); });
   foot(ctx, s, "Limits: a replay that already contains the operator's own rebalancing; riders turned away at empty stations are unseen, so benefits are in station-minutes and an upper estimate.", 6.62);
@@ -596,7 +596,7 @@ async function buildDemo2() {
   const t = slide(ctx, "DARK", "Talk (5 min)", "TAKEAWAYS", "Recent history does most of the work; forecasts pay off in dispatch", "收尾：三個結論，接著開放問答。");
   const R = rebal();
   const tk = [`Same test rows: at +60 min LightGBM ${f2(LG.fin[2])}, ST-GNN ${f2(GNN.ens[2])}, persistence ${f2(LG.per[2])} bikes`,
-    "Calendar, station habits and neighbours add a few percent, weather nothing; the ST-GNN graph about 1%",
+    "Calendar, station habits and neighbours add a few percent, weather mixed; the ST-GNN graph about 1%",
     `Same 10 trucks: the +60 min forecast cuts empty-or-full time ${pct(R.T.E60 ? 1 - R.T.E60.total / R.cur : null, 2)} (ST-GNN)` + (R.L.L60 ? `, ${pct(R.L.L60.gain, 2)} (LightGBM)` : "") + " vs persistence"];
   txt(t, tk.map((x, i) => ({ text: x, options: { bullet: { type: "number" }, breakLine: i < tk.length - 1 } })), { x: 0.8, y: 4.0, w: 11.7, h: 2.4, fontSize: 18, color: "FFFFFF", paraSpaceAfter: 12 });
   p.addSection({ title: "Backup" });

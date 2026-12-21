@@ -21,13 +21,15 @@ sys.path.insert(0, str(HERE))
 import train_B as tb  # noqa: E402
 
 base = tb.base
+TAG = sys.argv[1] if len(sys.argv) > 1 else "nov"            # nov_recv: grid under the received rule
+OUTF = "preds_L_11.parquet" if TAG == "nov" else f"preds_L_11_{TAG}.parquet"
 uids = np.load(HERE.parent / "lgbm_expA" / "work" / "grid.npz", allow_pickle=True)["station_uid"]
 parts = []
 for h in (15, 30, 60, 120):
     F = base.feats("FINAL", h)
     L = base.layers(h)
     cols = list(dict.fromkeys(["s_idx", "t_idx", f"cap_h{h}"] + [f for k, v in L.items() if k != "P" for f in v]))
-    d = pq.read_table(tb.WORK / "features_nov.parquet", columns=cols).to_pandas()
+    d = pq.read_table(tb.WORK / f"features_{TAG}.parquet", columns=cols).to_pandas()
     d["t"] = tb.tcol(d.t_idx)
     hm = d.t.dt.hour * 60 + d.t.dt.minute
     keep = ((hm >= 420) & (hm <= 600)) | ((hm >= 720) & (hm <= 900)) | ((hm >= 1020) & (hm <= 1200))
@@ -42,5 +44,5 @@ for h in (15, 30, 60, 120):
     print(h, len(d), "rows", flush=True)
     del d
 out = pd.concat(parts, ignore_index=True)
-out.to_parquet(tb.RES / "preds_L_11.parquet", index=False)
+out.to_parquet(tb.RES / OUTF, index=False)
 print("written", len(out))
