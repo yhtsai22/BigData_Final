@@ -20,6 +20,8 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 root = Path(os.environ["YOUBIKE_WORK"])
+LABEL = os.environ.get("MODEL_LABEL", "LightGBM")
+OUT_NAME = os.environ.get("OUT_NAME", "YouBike-compare-LightGBM.html")
 for h in ("07", "12", "17"):
     if not (root / f"v2_nov02_{h}_10x20_h60_km150" / "P50.npz").exists():
         subprocess.run([sys.executable, "replay.py", "--day", f"nov02_{h}", "--horizon", "60", "--km-cap", "150"],
@@ -48,10 +50,10 @@ gain = 100 * (1 - l60 / cur)
 wins = int((w["L60"] < w["current"]).sum())
 s = (REPO / "visualization" / "compare.in").read_text(encoding="utf8")
 for a, b in [("['臺大男八舍東側','景平公園','瑞湖陽光街口']", json.dumps(names, ensure_ascii=False)),
-             ("1.42%", f"{gain:.2f}%"), ("62 場", f"{wins} 場"), ("ST-GNN", "LightGBM"), ("模型預測", "LightGBM 預測")]:
+             ("1.42%", f"{gain:.2f}%"), ("62 場", f"{wins} 場"), ("ST-GNN", LABEL), ("模型預測", LABEL + " 預測")]:
     assert a in s, a
     s = s.replace(a, b)
 data = [demo.build(h) for h in (7, 12, 17)]
 content = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("</", r"<\/")
-(root / "YouBike-compare-LightGBM.html").write_text(s.replace("DATA_HERE", "const cases=" + content + ";"), encoding="utf8")
-print("written", root / "YouBike-compare-LightGBM.html", f"gain {gain:.2f}%  wins {wins}/{len(w)}")
+(root / OUT_NAME).write_text(s.replace("DATA_HERE", "const cases=" + content + ";"), encoding="utf8")
+print("written", root / OUT_NAME, f"gain {gain:.2f}%  wins {wins}/{len(w)}")

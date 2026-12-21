@@ -154,6 +154,9 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
     <div class="field"><label for="from">From</label><input type="text" id="from" autocomplete="off" placeholder="A place, MRT station or address"><ul class="sugg" id="fromSugg" hidden role="listbox"></ul></div>
     <div class="field"><label for="to">To</label><input type="text" id="to" autocomplete="off" placeholder="Where are you going?"><ul class="sugg" id="toSugg" hidden role="listbox"></ul></div>
     <p class="hint" style="margin:4px 0 0">Or click the map: the first click sets <b>From</b>, the next sets <b>To</b>.</p>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="lab">Suggest stations with</span>
+      <span class="seg" id="model"><button data-m="lgbm" aria-pressed="true">LightGBM</button><button data-m="gnn">ST-GNN</button></span></div>
+    <p class="hint" id="gnnNote" style="margin:8px 0 0"></p>
   </section>
   <section class="card"><h2>1 · Pick up a bike</h2><div id="pickBody"><p class="hint">Enter where you are.</p></div></section>
   <section class="card" id="rideCard" hidden><div class="ride" id="rideBody"></div></section>
@@ -197,7 +200,12 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
   <div id="riderExplainBody"></div>
 </details>
 <section class="card" id="opsFrame" hidden style="grid-column:1/-1;padding:0;overflow:hidden">
-  <iframe id="opsIframe" title="The team's rebalancing replay with LightGBM" style="width:100%;height:1650px;border:0;display:block"></iframe>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)">
+    <span class="lab">Replay</span>
+    <span class="seg" id="opsModel"><button data-f="index.html" aria-pressed="true">Persistence vs LightGBM</button><button data-f="stgnn.html">Persistence vs ST-GNN</button></span>
+    <span class="hint" id="opsNote" style="margin:0"></span></div>
+  <iframe id="opsIframe" title="The team's rebalancing replay" style="width:100%;height:1650px;border:0;display:block"></iframe>
+  <div id="opsMissing" hidden style="padding:40px 24px"><p class="risk" style="font-size:18px;margin:0">The ST-GNN replay page is not built yet: it needs the team's ST-GNN forecast file. Nothing is shown here until then.</p></div>
 </section>
 <details class="card explain" id="opsExplain" hidden>
   <summary>How this works, and how accurate it is (dispatch center)</summary>
@@ -213,7 +221,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const fmt = n => Math.round(n).toLocaleString("en-US");
 const DAYS = ["2026-11-24", "2026-11-28"];
 const DAYNAME = {"2026-11-24": "Tue Nov 24 (workday)", "2026-11-28": "Sat Nov 28 (weekend)"};
-const S = {view: "rider", h: 60, ti: 8, reveal: false, task: "empty", K: 20, day: null, D: null, F: {}, st: null, X: null, sm: null,
+const S = {model: "lgbm", view: "rider", h: 60, ti: 8, reveal: false, task: "empty", K: 20, day: null, D: null, F: {}, st: null, X: null, sm: null,
            view2: null, playing: null, list: [], O: null, Dst: null, clickNext: "O", sel: -1, selAuto: true, plan: null};
 
 // walking and riding assumptions for the rider view
@@ -407,57 +415,80 @@ function choose(c) {
   const list = c.slice(0, 6); if (!list.includes(rec)) list.push(rec);
   return {c: list, rec, nearest: c[0]};
 }
+// both models' values for a station: f = forecast bikes (pick) or free docks (drop), p = chance empty / full (%)
+const MP = {lgbm: "", gnn: "g"};
+function thrOf(m, key) { return m === "lgbm" ? 100 * S.X.threshold[key] : 50; }   // ST-GNN: its own reports use 0.5
+function both(kind, h, ti, s) {
+  const out = {};
+  for (const m of ["lgbm", "gnn"]) {
+    const pb = val(MP[m] + "pb" + h, ti, s), p = val(MP[m] + (kind === "pick" ? "pe" : "pf") + h, ti, s);
+    let f = pb;
+    if (kind === "drop") { const b0 = actual("bikes", ti, s), d0 = actual("docks", ti, s); f = pb === null || b0 === null || d0 === null ? null : Math.max(0, b0 + d0 - pb); }
+    const thr = thrOf(m, (kind === "pick" ? "empty" : "full") + h);
+    const risky = p !== null ? p >= thr : f !== null ? f < 1 : null;
+    out[m] = {f, p, risky};
+  }
+  return out;
+}
 function planRide() {
-  const ti = S.ti, X = S.X, out = {};
+  const ti = S.ti, out = {}, m = S.model;
   if (S.O) {
     let c = near(S.O, RADIUS); if (c.length < 2) c = near(S.O, 1000);
-    const thr = 100 * X.threshold.empty15;
-    c = c.map(o => ({...o, walk: o.d * ROUTE / WALK, now: actual("bikes", ti, o.s), f: val("pb15", ti, o.s), p: val("pe15", ti, o.s), real: actual("bikes", ti + 1, o.s)}))
-         .filter(o => o.p !== null && o.now !== null);
-    c.forEach(o => { o.risky = o.p >= thr || o.now === 0; });
+    c = c.map(o => { const b = both("pick", 15, ti, o.s); return {...o, b, walk: o.d * ROUTE / WALK, now: actual("bikes", ti, o.s), f: b[m].f, p: b[m].p, real: actual("bikes", ti + 1, o.s)}; })
+         .filter(o => o.f !== null && o.now !== null);
+    c.forEach(o => { o.risky = o.b[m].risky || o.now === 0; });
     out.pick = choose(c);
-    if (out.pick) out.pick.thr = thr;
   }
   if (S.Dst) {
     let arrive = 15;
     if (out.pick) { const ps = out.pick.rec.s; out.ride = meters(S.st.lat[ps], S.st.lon[ps], S.Dst.lat, S.Dst.lon) * ROUTE; arrive = out.pick.rec.walk + out.ride / RIDE; }
     const h = arrive <= 15 ? 15 : arrive <= 30 ? 30 : 60;
     let c = near(S.Dst, RADIUS); if (c.length < 2) c = near(S.Dst, 1000);
-    const thr = 100 * X.threshold["full" + h];
-    c = c.map(o => {
-      // forecast free docks = docks in use now (bikes + free docks, which leaves out broken docks) - forecast bikes
-      const pb = val("pb" + h, ti, o.s), b0 = actual("bikes", ti, o.s), d0 = actual("docks", ti, o.s);
-      return {...o, walk: o.d * ROUTE / WALK, now: d0, f: pb === null || b0 === null || d0 === null ? null : Math.max(0, b0 + d0 - pb),
-              p: val("pf" + h, ti, o.s), real: actual("docks", ti + h / 15, o.s)};
-    }).filter(o => o.p !== null && o.now !== null);
-    c.forEach(o => { o.risky = o.p >= thr; });
+    c = c.map(o => { const b = both("drop", h, ti, o.s); return {...o, b, walk: o.d * ROUTE / WALK, now: actual("docks", ti, o.s), f: b[m].f, p: b[m].p, real: actual("docks", ti + h / 15, o.s)}; })
+         .filter(o => o.f !== null && o.now !== null);
+    c.forEach(o => { o.risky = !!o.b[m].risky; });
     out.drop = choose(c);
-    if (out.drop) { out.drop.h = h; out.drop.thr = thr; out.drop.arrive = arrive; }
+    if (out.drop) { out.drop.h = h; out.drop.arrive = arrive; }
   }
   S.plan = out;
 }
 const stLabel = s => `<div class="stname">${esc(S.st.name[s])}</div><div class="sub">${esc(S.st.name_en[s])}</div>`;
-function stationCard(o, kind, h, thr) {
+const pctv = v => v === null || v === undefined ? "–" : v + "%";
+const fv = v => v === null || v === undefined ? "–" : "≈" + v;
+function stationCard(o, kind, h) {
   const t = S.D.times[S.ti], tm = hhmm(mins(t) + h);
-  const word = kind === "pick" ? "bikes" : "free docks";
+  const word = kind === "pick" ? "bikes" : "free docks", rc = kind === "pick" ? "risk" : "riskb";
   const badge = !o.risky ? `<span class="badge b-ok">Likely fine</span>` :
     kind === "pick" ? `<span class="badge b-empty">${o.now === 0 ? "Empty now" : "May run out"}</span>` : `<span class="badge b-full">May be full</span>`;
+  const cell = (m, k) => { const v = o.b[m][k], r = o.b[m].risky && k === "p"; const txt = k === "f" ? fv(v) : pctv(v);
+    return `<span style="display:block;${m === S.model ? "font-weight:700" : "opacity:.7;font-size:15px"}" class="${r ? rc : ""}">${m === "lgbm" ? "LightGBM" : "ST-GNN"} ${txt}</span>`; };
   return `<div class="pickrow"><div>${stLabel(o.s)}<div class="sub">${Math.round(o.d * ROUTE)} m walk · about ${Math.max(1, Math.round(o.walk))} min</div></div>${badge}</div>
    <div class="nums"><div><small>${word} now (${t})</small><b>${o.now}</b></div>
-     <div><small>forecast at ${tm}</small><b>≈${o.f ?? "–"}</b></div>
-     <div><small>chance ${kind === "pick" ? "empty" : "full"} at ${tm}</small><b class="${o.risky ? (kind === "pick" ? "risk" : "riskb") : ""}">${o.p}%</b></div></div>` +
+     <div><small>forecast at ${tm}</small><b style="font-size:17px">${cell("lgbm", "f")}${cell("gnn", "f")}</b></div>
+     <div><small>chance ${kind === "pick" ? "empty" : "full"} at ${tm}</small><b style="font-size:17px">${cell("lgbm", "p")}${cell("gnn", "p")}</b></div></div>` +
    (S.reveal ? `<div class="sub">What really happened at ${tm}: <span class="real">${o.real ?? "–"} ${word}</span></div>` : "");
 }
 function others(part, kind, h) {
   const rest = part.c.filter(o => o.s !== part.rec.s).slice(0, 4);
   if (!rest.length) return "";
-  return `<table class="others"><tr><th>Other stations nearby</th><th>walk</th><th>${kind === "pick" ? "bikes" : "docks"} +${h}</th><th>chance ${kind === "pick" ? "empty" : "full"}</th></tr>` +
-    rest.map(o => `<tr><td>${esc(S.st.name[o.s])}</td><td>${Math.round(o.d * ROUTE)} m</td><td>≈${o.f ?? "–"}${S.reveal ? ` <span class="real">(${o.real ?? "–"})</span>` : ""}</td>
-      <td class="${o.risky ? (kind === "pick" ? "risk" : "riskb") : ""}">${o.p}%</td></tr>`).join("") + `</table>`;
+  const rc = kind === "pick" ? "risk" : "riskb";
+  return `<table class="others"><tr><th>Other stations nearby</th><th>walk</th><th>LightGBM +${h}</th><th>ST-GNN +${h}</th>${S.reveal ? "<th>real</th>" : ""}</tr>` +
+    rest.map(o => `<tr><td>${esc(S.st.name[o.s])}</td><td>${Math.round(o.d * ROUTE)} m</td>
+      <td class="${o.b.lgbm.risky ? rc : ""}">${fv(o.b.lgbm.f)} · ${pctv(o.b.lgbm.p)}</td><td class="${o.b.gnn.risky ? rc : ""}">${fv(o.b.gnn.f)} · ${pctv(o.b.gnn.p)}</td>
+      ${S.reveal ? `<td><span class="real">${o.real ?? "–"}</span></td>` : ""}</tr>`).join("") + `</table>`;
 }
 function riderPanel() {
   planRide();
   const pl = S.plan;
+  document.querySelectorAll("#model button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === S.model));
+  const src = S.X.gnn_source || "missing";
+  $("gnnNote").innerHTML = (src === "placeholder" ? `<span class="risk">ST-GNN: placeholder data (a copy of LightGBM) until the real ST-GNN forecasts arrive. Do not present these numbers.</span> `
+    : src === "missing" ? `<span class="risk">ST-GNN forecasts not loaded.</span> ` : "") +
+    (S.D.gpb15 ? "ST-GNN forecasts every 10 min, so its numbers appear at :00 and :30 only." : "");
+  if (S.model === "gnn" && !(S.D.gpb15 && [...Array(N()).keys()].some(s => val("gpb15", S.ti, s) !== null))) {
+    $("pickBody").innerHTML = $("dropBody").innerHTML = `<p class="hint">No ST-GNN forecast at ${S.D.times[S.ti]}: the ST-GNN forecasts every 10 min, so move the slider to :00 or :30.</p>`;
+    $("rideCard").hidden = true; return;
+  }
   if (!S.O) $("pickBody").innerHTML = `<p class="hint">Enter where you are, or click the map.</p>`;
   else if (!pl.pick) $("pickBody").innerHTML = `<p class="hint">No station with data within 1 km of this point.</p>`;
   else {
@@ -465,10 +496,10 @@ function riderPanel() {
     let alt = "";
     if (p.nearest.s !== p.rec.s) {
       const n = p.nearest, extra = Math.round((p.rec.d - n.d) * ROUTE);
-      alt = `<div class="alt">The nearest station, <b>${esc(S.st.name[n.s])}</b>, ${n.now === 0 ? "is empty now" : `has a <span class="risk">${n.p}%</span> chance of being empty in 15 min`}` +
+      alt = `<div class="alt">The nearest station, <b>${esc(S.st.name[n.s])}</b>, ${n.now === 0 ? "is empty now" : n.p !== null ? `has a <span class="risk">${n.p}%</span> chance of being empty in 15 min (${S.model === "lgbm" ? "LightGBM" : "ST-GNN"})` : `is forecast to have ${fv(n.f)} bikes in 15 min (${S.model === "lgbm" ? "LightGBM" : "ST-GNN"})`}` +
         (S.reveal ? ` (really: <span class="real">${n.real ?? "–"} bikes</span>)` : "") + `. We suggest the station above instead${extra > 0 ? `: ${extra} m more walking` : ""}.</div>`;
     }
-    $("pickBody").innerHTML = stationCard(p.rec, "pick", 15, p.thr) + alt + others(p, "pick", 15);
+    $("pickBody").innerHTML = stationCard(p.rec, "pick", 15) + alt + others(p, "pick", 15);
   }
   if (pl.pick && pl.drop && pl.ride !== undefined) {
     $("rideCard").hidden = false;
@@ -482,10 +513,10 @@ function riderPanel() {
     let alt = "";
     if (d.nearest.s !== d.rec.s) {
       const n = d.nearest;
-      alt = `<div class="alt">The nearest station, <b>${esc(S.st.name[n.s])}</b>, has a <span class="riskb">${n.p}%</span> chance of having no free dock` +
+      alt = `<div class="alt">The nearest station, <b>${esc(S.st.name[n.s])}</b>, ${n.p !== null ? `has a <span class="riskb">${n.p}%</span> chance of having no free dock` : `is forecast to have ${fv(n.f)} free docks`} (${S.model === "lgbm" ? "LightGBM" : "ST-GNN"})` +
         (S.reveal ? ` (really: <span class="real">${n.real ?? "–"} free docks</span>)` : "") + `. We suggest the station above instead.</div>`;
     }
-    $("dropBody").innerHTML = stationCard(d.rec, "drop", d.h, d.thr) + alt + others(d, "drop", d.h);
+    $("dropBody").innerHTML = stationCard(d.rec, "drop", d.h) + alt + others(d, "drop", d.h);
   }
 }
 function fitRide() {
@@ -704,8 +735,9 @@ function explainRider() {
     <li>A station is flagged when its chance of being empty (full) passes the cut-off chosen on the validation week: ${Math.round(100 * X.threshold.empty15)}% for empty in 15 min. We suggest the nearest station that is not flagged.</li></ul></div>
   <div><h3>The model</h3><p><b>LightGBM</b>, one model for all stations, with ${66} features in six groups: recent bike history, time and calendar, location and MRT, weather, neighbouring stations, and each station's long-term profile.</p>
     <p>Trained on Jun 1 – Sep 30, 2026; stopping and cut-offs chosen on October; tested on Nov 1 – 29, a forecast every 10 min, the same test rows and rules as the team's ST-GNN. The numbers here are from the test period.</p></div>
-  <div><h3>How accurate</h3><div class="scroll"><table><tr><th>Ahead</th><th>Bikes off by, on average</th><th>Just showing bikes now</th></tr>
-    ${[15, 30, 60].map(h => `<tr class="me"><td>+${h} min</td><td>${X.mae[X.model + h].toFixed(2)} bikes</td><td>${X.mae["persistence" + h].toFixed(2)} bikes</td></tr>`).join("")}</table></div>
+  <div><h3>How accurate</h3><div class="scroll"><table><tr><th>Bikes off by (MAE)</th><th>LightGBM</th><th>ST-GNN</th><th>ST-GNN ens.</th><th>Bikes now</th></tr>
+    ${[15, 30, 60].map((h, i) => `<tr><td>+${h} min</td><td>${X.mae[X.model + h].toFixed(2)}</td><td>${[1.206, 1.692, 2.250][i].toFixed(2)}</td><td>${[1.165, 1.637, 2.173][i].toFixed(2)}</td><td>${X.mae["persistence" + h].toFixed(2)}</td></tr>`).join("")}</table></div>
+    <p class="note">Same test rows (Nov 1–29, every 10 min). ST-GNN numbers from the team's reports. Warnings below are LightGBM's; ST-GNN flags a station at a 50% chance, as in its reports.</p>
     <div class="scroll" style="margin-top:10px"><table><tr><th>Station has bikes now…</th><th>runs out by then</th><th>we warned</th><th>warnings right</th></tr>
     ${[15, 30, 60].map(h => { const r = pr(h); return `<tr><td>+${h} min</td><td>${(100 * r.event_rate).toFixed(1)}%</td><td>${Math.round(100 * r.recall)}%</td><td>${Math.round(100 * r.precision)}%</td></tr>`; }).join("")}</table></div>
     <p class="note">A station that still has bikes runs out within 15 min in ${(100 * r15.event_rate).toFixed(1)}% of cases. That is rare and hard to see coming: we warn about ${Math.round(100 * r15.recall)}% of them, and ${Math.round(100 * r15.precision)}% of our warnings come true, ${(r15.precision / r15.event_rate).toFixed(0)}× the base rate. An app that only shows the current count never warns. So the page shows a chance and a backup station, not a yes/no.</p></div>
@@ -741,21 +773,30 @@ function setView(v) {
   $("tabRider").setAttribute("aria-selected", v === "rider"); $("tabOps").setAttribute("aria-selected", v === "ops");
   $("riderSide").hidden = v !== "rider"; $("opsSide").hidden = true;
   $("mapbox").hidden = v === "ops"; document.querySelector(".bar").hidden = v === "ops"; $("opsFrame").hidden = v !== "ops";
-  if (v === "ops" && !$("opsIframe").src) $("opsIframe").src = "dispatch/index.html";
+  if (v === "ops" && !$("opsIframe").src) openReplay("index.html");
   $("riderExplain").hidden = v !== "rider"; $("opsExplain").hidden = v !== "ops";
   document.querySelectorAll(".ops-only").forEach(e => e.hidden = v !== "ops");
   $("title").textContent = v === "rider" ? "Will there be a bike when I get there?" : "Where should the trucks go next?";
   $("sub").innerHTML = v === "rider"
     ? "Type where you are and where you are going. The forecast suggests the station most likely to have a bike, and the one most likely to have a free dock when you arrive."
-    : "The team's rebalancing replay with our LightGBM forecast: the same real station states and 10 trucks, planned by persistence (left) or by LightGBM (right). Play the 210 minutes, click a truck or a station.";
+    : "The team's rebalancing replay: the same real station states and 10 trucks, planned by persistence (left) or by a forecast (right): LightGBM or ST-GNN. Play the 210 minutes, click a truck or a station.";
   if (v === "rider") { if (S.O || S.Dst) fitRide(); else fitAll(); } else fitAll();
   update();
+}
+async function openReplay(f) {
+  document.querySelectorAll("#opsModel button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === f));
+  let ok = true;
+  try { ok = (await fetch("dispatch/" + f, {method: "HEAD"})).ok; } catch (e) { ok = false; }
+  $("opsIframe").hidden = !ok; $("opsMissing").hidden = ok;
+  if (ok) $("opsIframe").src = "dispatch/" + f;
+  $("opsNote").textContent = "Same history and 10 trucks; only the forecast that plans the jobs differs.";
 }
 async function loadDay(day) {
   $("loading").style.display = "grid"; $("loading").textContent = "Loading " + day + "…";
   const raw = await getJSON("data/" + day + ".json");
   const D = {times: raw.times, actual_times: raw.actual_times};
   for (const k of ["bikes", "docks", "pb15", "pb30", "pb60", "pe15", "pe30", "pe60", "pf15", "pf30", "pf60", "em", "fm"]) D[k] = unpack(raw[k]);
+  for (const k of ["gpb15", "gpb30", "gpb60", "gpe15", "gpe30", "gpe60", "gpf15", "gpf30", "gpf60"]) if (raw[k]) D[k] = unpack(raw[k]);
   D.fleet = raw.fleet || null;
   if (!S.F[day]) { try { S.F[day] = await getJSON("data/fleet_" + day + ".json"); } catch (e) { S.F[day] = null; } }
   S.D = D; S.day = day; $("day").value = day; S.selKey = null;
@@ -833,6 +874,8 @@ $("K").onchange = e => { S.K = +e.target.value; update(); };
 $("reveal").onclick = () => { S.reveal = !S.reveal; update(); };
 $("day").onchange = e => loadDay(e.target.value);
 $("tabRider").onclick = () => setView("rider");
+document.querySelectorAll("#opsModel button").forEach(b => b.onclick = () => openReplay(b.dataset.f));
+document.querySelectorAll("#model button").forEach(b => b.onclick = () => { S.model = b.dataset.m; fitRide(); update(); });
 $("tabOps").onclick = () => setView("ops");
 $("preset").onchange = e => { const p = PRESETS[+e.target.value]; e.target.value = ""; if (p) applyPreset(p); };
 $("list").addEventListener("click", e => { const li = e.target.closest("li"); if (!li) return; S.sel = +li.dataset.s; S.selAuto = false; update(); });

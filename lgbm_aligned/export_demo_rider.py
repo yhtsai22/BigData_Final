@@ -6,6 +6,7 @@ basemap.json are kept (same station order). The previous data folder is copied t
 """
 import base64
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -29,6 +30,19 @@ gtime = pd.DatetimeIndex(g["time"])
 bikes_g, docks_g, ok_g = g["bikes"], g["docks"], g["ok"]
 N = bikes_g.shape[0]
 pred = {h: pd.read_parquet(RES / f"pred15_h{h}.parquet").set_index(["t", "s_idx"]) for h in H}
+# ST-GNN forecasts (the team's prediction file: t, station_uid, horizon_min, pred_p50 [, p_empty, p_full]), every 10 min,
+# so on this page's 15-min slider they exist at :00 and :30. Without the file the ST-GNN arrays are a labelled
+# placeholder (a copy of LightGBM) that the page flags in red.
+GNN = os.environ.get("GNN_PREDS", "")
+uid2s = {u: i for i, u in enumerate(g["station_uid"])}
+gnn = None
+if GNN and Path(GNN).exists():
+    gnn = pd.read_parquet(GNN)
+    gnn["t"] = pd.DatetimeIndex(gnn.t).tz_convert("Asia/Taipei").tz_localize(None) if pd.DatetimeIndex(gnn.t).tz is not None else pd.DatetimeIndex(gnn.t)
+    gnn["s_idx"] = gnn.station_uid.astype(str).map(uid2s)
+    gnn = gnn[gnn.s_idx.notna() & gnn.horizon_min.isin(H)]
+    gnn["s_idx"] = gnn.s_idx.astype(int)
+GNN_SOURCE = Path(GNN).name if gnn is not None else "placeholder"
 
 
 def pack(a):
@@ -56,6 +70,13 @@ for day in DAYS:
             out["fm"] = pack(p["full_min_15_60"].to_numpy().reshape(len(dec), N))
             out["obs_rain"] = [float(x) if x == x else None for x in
                                p["obs_rain_1h"].groupby(level="t").median().reindex(dec).to_numpy()]
+        if gnn is None:
+            out[f"gpb{h}"], out[f"gpe{h}"], out[f"gpf{h}"] = out[f"pb{h}"], out[f"pe{h}"], out[f"pf{h}"]
+        else:
+            q = gnn[gnn.horizon_min == h].set_index(["t", "s_idx"]).reindex(idx)
+            out[f"gpb{h}"] = pack(q.pred_p50.to_numpy(float).reshape(len(dec), N))
+            for k, c in [("gpe", "p_empty"), ("gpf", "p_full")]:
+                out[f"{k}{h}"] = pack(100 * q[c].to_numpy(float).reshape(len(dec), N)) if c in q else pack(np.full((len(dec), N), np.nan))
     (OUT / f"{day}.json").write_text(json.dumps(out), encoding="utf-8")
     print(day, "written", flush=True)
 
@@ -87,7 +108,7 @@ x = lw[lw.policy == "L60"].set_index("window")
 rebal.append(dict(policy="L60", label="LightGBM +60", total=int(x.total.sum()), cut=float(1 - x.total.sum() / cur),
                   wins=int((x.total < paired.loc[x.index, "current"]).sum())))
 extra = {"model": "FINAL", "threshold": thr, "rider_proactive": pd.read_csv(TAB / "rider_proactive.csv").round(4).to_dict("records"),
-         "mae": mae, "rebal": rebal, "rebal_windows": int(len(x))}
+         "mae": mae, "rebal": rebal, "rebal_windows": int(len(x)), "gnn_source": GNN_SOURCE}
 (OUT / "extra.json").write_text(json.dumps(extra), encoding="utf-8")
 (DEMO / "dispatch").mkdir(exist_ok=True)
 shutil.copy(RL / "YouBike-compare-LightGBM.html", DEMO / "dispatch" / "index.html")
