@@ -809,7 +809,7 @@ async function loadDay(day) {
 const PRESETS = [
   {lab: "Rider · Tue 08:00 · MRT Taipei Main Station → MRT Gongguan", view: "rider", day: "2026-11-24", t: "08:00", from: "台北車站", to: "公館"},
   {lab: "Rider · Tue 19:15 · MRT Jiannan Rd → MRT Dazhi", view: "rider", day: "2026-11-24", t: "19:15", from: "劍南路", to: "大直"},
-  {lab: "Dispatch center · the team's replay, Nov 2 (persistence vs LightGBM)", view: "ops", day: "2026-11-24", t: "08:00"},
+  {lab: "Dispatch center · the team's replay, Nov 2 (persistence | ST-GNN | LightGBM)", view: "ops", day: "2026-11-24", t: "08:00"},
 ];
 async function applyPreset(p) {
   if (S.day !== p.day) await loadDay(p.day);
