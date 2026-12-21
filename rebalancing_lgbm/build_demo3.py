@@ -1,4 +1,4 @@
-"""Three-panel replay page (Persistence | ST-GNN | LightGBM) from the team's template (compare3.in, a copy of
+"""Three-panel replay page (Persistence | LightGBM | ST-GNN, in English) from the team's template (compare3.in, a copy of
 github.com/SkyUwU/youbike_rebalancing visualization/compare.in with a third panel).
 
   python build_demo3.py dump WORK OUT.json     panels of one forecast run (WORK = a prepare_L.py + run_L.py folder)
@@ -50,6 +50,9 @@ else:
     lg = json.loads(Path(sys.argv[2]).read_text(encoding="utf8"))
     gn = json.loads(Path(sys.argv[3]).read_text(encoding="utf8")) if len(sys.argv) == 5 else None
     out = Path(sys.argv[-1])
+    # English station names (the replay's names are the Chinese ones; every one is in the demo's station list)
+    stj = json.loads((HERE.parent / "lgbm" / "demo" / "data" / "stations.json").read_text(encoding="utf8"))
+    zh2en = {z: (e or z) for z, e in zip(stj["name"], stj["name_en"])}
     cases = []
     for k, c in enumerate(lg["cases"]):
         if gn:
@@ -58,19 +61,20 @@ else:
             mid = g["panels"][1]
         else:
             mid = {"missing": True}
-        c = dict(c, panels=[c["panels"][0], mid, c["panels"][1]])
+        c = dict(c, panels=[c["panels"][0], c["panels"][1], mid], zh=c["names"], names=[zh2en.get(x, x) for x in c["names"]])
         cases.append(c)
     if gn:
         sg = gn["summary"]
-        gtxt = f"ST-GNN（集成）少 {sg['gain']:.2f}%、{sg['wins']} 場改善"
+        gtxt = f"ST-GNN (ensemble) {sg['gain']:.2f}% fewer, better in {sg['wins']}"
     else:
         import pandas as pd
         t = pd.read_csv(REPO / "results" / "main.csv").set_index("policy")
-        gtxt = f"ST-GNN（集成）少 {t.loc['E60', 'gain_pct']:.2f}%、{int(t.loc['E60', 'wins'])} 場改善（組員結果表）"
+        gtxt = f"ST-GNN (ensemble) {t.loc['E60', 'gain_pct']:.2f}% fewer, better in {int(t.loc['E60', 'wins'])} (team's results table)"
     sl = lg["summary"]
-    foot = f"11 月共 {sl['n']} 場，相較 Persistence：{gtxt}；LightGBM 少 {sl['gain']:.2f}%、{sl['wins']} 場改善。"
+    foot = (f"All {sl['n']} November windows, empty + full station-minutes vs persistence: LightGBM {sl['gain']:.2f}% fewer, "
+            f"better in {sl['wins']}; {gtxt}.")
     s = (HERE / "compare3.in").read_text(encoding="utf8")
-    for a, b in [("['臺大男八舍東側','景平公園','瑞湖陽光街口']", json.dumps(lg["names"], ensure_ascii=False)), ("FOOTER_HERE", foot)]:
+    for a, b in [("['臺大男八舍東側','景平公園','瑞湖陽光街口']", json.dumps([zh2en.get(x, x) for x in lg["names"]], ensure_ascii=False)), ("FOOTER_HERE", foot)]:
         assert a in s, a
         s = s.replace(a, b)
     content = json.dumps(cases, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("</", r"<\/")

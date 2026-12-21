@@ -540,10 +540,10 @@ function aRebalResults(ctx, sec, notes) {
 function aConclude(ctx, sec) {
   const R = rebal();
   const s = slide(ctx, "CONTENT", sec, "DEMO AND CONCLUSIONS" + PV, "One forecast, two users: riders and the dispatch center",
-    "Demo 有兩個分頁。騎乘者：輸入出發地和目的地，推薦最可能有車的借車站和有空位的還車站。調度中心：組員的調車重播頁面（SkyUwU/youbike_rebalancing），11 月 2 日同一個時段，三組車隊並排：照抄現況、ST-GNN、LightGBM。下方是三個結論和限制。");
+    "Demo 有兩個分頁。騎乘者：輸入出發地和目的地，推薦最可能有車的借車站和有空位的還車站。調度中心：組員的調車重播頁面（SkyUwU/youbike_rebalancing），11 月 2 日同一個時段，三組車隊並排：照抄現況、LightGBM、ST-GNN。下方是三個結論和限制。");
   const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
   [["demo_rider.png", "Rider: type From and To; the page suggests where to pick up and return, with the LightGBM and ST-GNN forecasts side by side"],
-   ["demo_cmp.png", "Dispatch center: the team's rebalancing replay with three fleets, persistence | ST-GNN | LightGBM, Nov 2 at 09:30"]].forEach(([f, c], i) => {
+   ["demo_cmp.png", "Dispatch center: the team's rebalancing replay with three fleets, persistence | LightGBM | ST-GNN, Nov 2 at 09:30"]].forEach(([f, c], i) => {
     const x = M + i * (iw + 0.3);
     s.addImage({ path: path.join(IMG, f), x, y: 1.6, w: iw, h: ih, objectName: on("demo") });
     txt(s, c, { x, y: 1.65 + ih, w: iw, h: 0.45, fontSize: 11.5, color: "5B6573" });
