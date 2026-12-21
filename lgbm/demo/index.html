@@ -216,9 +216,10 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Math.round(n).toLocaleString("en-US");
-const DAYS = ["2026-11-24", "2026-11-28"];
-const DAYNAME = {"2026-11-24": "Tue Nov 24 (workday)", "2026-11-28": "Sat Nov 28 (weekend)"};
-const S = {model: "lgbm", view: "rider", h: 60, ti: 8, reveal: false, task: "empty", K: 20, day: null, D: null, F: {}, st: null, X: null, sm: null,
+let DAYS = [];   // every test day, from data/extra.json
+const DAYNAME = d => { const x = new Date(d + "T12:00:00"), wd = x.getDay();
+  return x.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric"}) + (wd === 0 || wd === 6 ? " (weekend)" : " (workday)"); };
+const S = {model: "lgbm", view: "rider", h: 60, ti: 32, reveal: false, task: "empty", K: 20, day: null, D: null, F: {}, st: null, X: null, sm: null,
            view2: null, playing: null, list: [], O: null, Dst: null, clickNext: "O", sel: -1, selAuto: true, plan: null};
 
 // walking and riding assumptions for the rider view
@@ -226,6 +227,13 @@ const ROUTE = 1.3, WALK = 80, RIDE = 200, RADIUS = 500;   // straight line x 1.3
 
 const unpack = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
 async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
+// a day file is gzip-compressed JSON; a server that already decompressed it sends plain JSON
+async function getGz(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status);
+  const b = new Uint8Array(await r.arrayBuffer());
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(b));
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
 const N = () => S.st.uid.length;
 const val = (arr, ti, s) => { const a = S.D[arr]; if (!a) return null; const v = a[ti * N() + s]; return v === undefined || v === 255 ? null : v; };
 const actual = (arr, ti, s) => val(arr, ti, s);
@@ -726,7 +734,7 @@ function explainRider() {
   const r15 = pr(15);
   $("riderExplainBody").innerHTML = `<div class="cols">
   <div><h3>What you see</h3><p>Every 15 minutes the model forecasts, for each of the ${N().toLocaleString("en-US")} stations, how many bikes and free docks there will be 15, 30 and 60 minutes later, and the chance that the station is empty or full.</p>
-    <p>This page replays two real test days the model never saw in training. At the time on the slider it only knows what was known then; <b>Reveal actual</b> shows what really happened.</p>
+    <p>This page replays every day of the test period (Nov 1–29, 15-minute steps), which the model never saw in training. At the time on the slider it only knows what was known then; <b>Reveal actual</b> shows what really happened.</p>
     <h3>How a station is suggested</h3><ul><li>Stations within ${RADIUS} m of your start and your destination.</li>
     <li>Walking distance = straight line × ${ROUTE}, at 4.8 km/h; riding at 12 km/h (assumptions).</li>
     <li>A station is flagged when its chance of being empty (full) passes the cut-off chosen on the validation week: ${Math.round(100 * X.threshold.empty15)}% for empty in 15 min. We suggest the nearest station that is not flagged.</li></ul></div>
@@ -786,14 +794,15 @@ function openReplay(f) {
 }
 async function loadDay(day) {
   $("loading").style.display = "grid"; $("loading").textContent = "Loading " + day + "…";
-  const raw = await getJSON("data/" + day + ".json");
+  const raw = await getGz("data/days/" + day + ".json.gz");
   const D = {times: raw.times, actual_times: raw.actual_times};
   for (const k of ["bikes", "docks", "pb15", "pb30", "pb60", "pe15", "pe30", "pe60", "pf15", "pf30", "pf60", "em", "fm"]) D[k] = unpack(raw[k]);
   for (const k of ["gpb15", "gpb30", "gpb60", "gpe15", "gpe30", "gpe60", "gpf15", "gpf30", "gpf60"]) if (raw[k]) D[k] = unpack(raw[k]);
+  if (raw.gnn_placeholder) for (const h of [15, 30, 60]) for (const k of ["pb", "pe", "pf"]) D["g" + k + h] = D[k + h];   // flagged in red on the page
   D.fleet = raw.fleet || null;
   if (!S.F[day]) { try { S.F[day] = await getJSON("data/fleet_" + day + ".json"); } catch (e) { S.F[day] = null; } }
   S.D = D; S.day = day; $("day").value = day; S.selKey = null;
-  $("t").max = D.times.length - 1; if (S.ti > D.times.length - 1) S.ti = 0;
+  $("t").max = D.times.length - 1; S.ti = Math.min(S.ti, D.times.length - 1);
   $("loading").style.display = "none";
   update();
 }
@@ -891,7 +900,6 @@ document.addEventListener("keydown", e => {
 
 // start
 (async () => {
-  $("day").innerHTML = DAYS.map(d => `<option value="${d}">${esc(DAYNAME[d])}</option>`).join("");
   $("preset").innerHTML = `<option value="">choose a scene…</option>` + PRESETS.map((p, i) => `<option value="${i}">${esc(p.lab)}</option>`).join("");
   try {
     S.st = await getJSON("data/stations.json");
@@ -901,12 +909,16 @@ document.addEventListener("keydown", e => {
     fitAll(); S.baseSc = S.view2.sc;
     new ResizeObserver(resize).observe(cv);
     [S.sm, S.X] = await Promise.all([getJSON("data/summary.json"), getJSON("data/extra.json")]);
+    DAYS = S.X.days;
+    $("day").innerHTML = DAYS.map(d => `<option value="${d}">${esc(DAYNAME(d))}</option>`).join("");
     setupSearch($("from"), $("fromSugg"), "O"); setupSearch($("to"), $("toSugg"), "D");
-    await loadDay(DAYS[0]);
+    await loadDay(DAYS.includes("2026-11-24") ? "2026-11-24" : DAYS[0]);
     explainRider(); explainOps();
     const q = new URLSearchParams(location.search);
     const pre = PRESETS[+(q.get("preset") ?? 0)] || PRESETS[0];
     await applyPreset(pre);
+    if (DAYS.includes(q.get("day"))) await loadDay(q.get("day"));   // e.g. ?day=2026-11-03&t=17:30
+    if (/^\d\d:\d\d$/.test(q.get("t") || "")) { S.ti = Math.max(0, Math.min(S.D.times.length - 1, Math.round((mins(q.get("t")) - mins(S.D.times[0])) / 15))); update(); }
     if (q.get("reveal") === "1") { S.reveal = true; update(); }
     if (q.get("explain") === "1") { $("riderExplain").open = true; $("opsExplain").open = true; }
   } catch (err) { $("loading").style.display = "grid"; $("loading").textContent = "Could not load data: " + err.message; }
