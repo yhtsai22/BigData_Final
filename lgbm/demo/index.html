@@ -422,7 +422,7 @@ function choose(c) {
 }
 // both models' values for a station: f = forecast bikes (pick) or free docks (drop), p = chance empty / full (%)
 const MP = {lgbm: "", gnn: "g"};
-function thrOf(m, key) { return m === "lgbm" ? 100 * S.X.threshold[key] : 50; }   // ST-GNN: its own reports use 0.5
+function thrOf(m, key) { return 100 * S.X.threshold[key]; }   // both models: the cut-offs picked for LightGBM on the October validation data
 function both(kind, h, ti, s) {
   const out = {};
   for (const m of ["lgbm", "gnn"]) {
@@ -737,12 +737,12 @@ function explainRider() {
     <p>This page replays every day of the test period (Nov 1–29, 15-minute steps), which the model never saw in training. At the time on the slider it only knows what was known then; <b>Reveal actual</b> shows what really happened.</p>
     <h3>How a station is suggested</h3><ul><li>Stations within ${RADIUS} m of your start and your destination.</li>
     <li>Walking distance = straight line × ${ROUTE}, at 4.8 km/h; riding at 12 km/h (assumptions).</li>
-    <li>A station is flagged when its chance of being empty (full) passes the cut-off chosen on the validation week: ${Math.round(100 * X.threshold.empty15)}% for empty in 15 min. We suggest the nearest station that is not flagged.</li></ul></div>
+    <li>A station is flagged when its chance of being empty (full) passes the cut-off picked on the October validation data (best F1 for LightGBM): ${Math.round(100 * X.threshold.empty15)}% for empty in 15 min. Both models use the same cut-offs. We suggest the nearest station that is not flagged.</li></ul></div>
   <div><h3>The model</h3><p><b>LightGBM</b>, one model for all stations, with ${66} features in six groups: recent bike history, time and calendar, location and MRT, weather, neighbouring stations, and each station's long-term profile.</p>
     <p>Trained on Jun 1 – Sep 30, 2026; stopping and cut-offs chosen on October; tested on Nov 1 – 29, a forecast every 10 min, the same test rows and rules as the team's ST-GNN. The numbers here are from the test period.</p></div>
   <div><h3>How accurate</h3><div class="scroll"><table><tr><th>Bikes off by (MAE)</th><th>LightGBM</th><th>ST-GNN</th><th>ST-GNN ens.</th><th>Bikes now</th></tr>
     ${[15, 30, 60].map((h, i) => `<tr><td>+${h} min</td><td>${X.mae[X.model + h].toFixed(2)}</td><td>${[1.206, 1.692, 2.250][i].toFixed(2)}</td><td>${[1.165, 1.637, 2.173][i].toFixed(2)}</td><td>${X.mae["persistence" + h].toFixed(2)}</td></tr>`).join("")}</table></div>
-    <p class="note">Same test rows (Nov 1–29, every 10 min). ST-GNN numbers from the team's reports. Warnings below are LightGBM's; ST-GNN flags a station at a 50% chance, as in its reports.</p>
+    <p class="note">Same test rows (Nov 1–29, every 10 min). ST-GNN numbers from the team's reports. Warnings below are LightGBM's. ST-GNN uses the same cut-offs, which were picked for LightGBM, so they may not be the best for ST-GNN.</p>
     <div class="scroll" style="margin-top:10px"><table><tr><th>Station has bikes now…</th><th>runs out by then</th><th>we warned</th><th>warnings right</th></tr>
     ${[15, 30, 60].map(h => { const r = pr(h); return `<tr><td>+${h} min</td><td>${(100 * r.event_rate).toFixed(1)}%</td><td>${Math.round(100 * r.recall)}%</td><td>${Math.round(100 * r.precision)}%</td></tr>`; }).join("")}</table></div>
     <p class="note">A station that still has bikes runs out within 15 min in ${(100 * r15.event_rate).toFixed(1)}% of cases. That is rare and hard to see coming: we warn about ${Math.round(100 * r15.recall)}% of them, and ${Math.round(100 * r15.precision)}% of our warnings come true, ${(r15.precision / r15.event_rate).toFixed(0)}× the base rate. An app that only shows the current count never warns. So the page shows a chance and a backup station, not a yes/no.</p></div>
