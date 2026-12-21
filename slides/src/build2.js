@@ -540,10 +540,10 @@ function aRebalResults(ctx, sec, notes) {
 function aConclude(ctx, sec) {
   const R = rebal();
   const s = slide(ctx, "CONTENT", sec, "DEMO AND CONCLUSIONS" + PV, "One forecast, two users: riders and the dispatch center",
-    "Demo 有兩個分頁。騎乘者：輸入出發地和目的地，推薦最可能有車的借車站和有空位的還車站。調度中心：組員的調車重播頁面（SkyUwU/youbike_rebalancing），11 月 2 日同一個時段，左邊照抄現況派車，右邊用 LightGBM 預測派車。下方是三個結論和限制。");
+    "Demo 有兩個分頁。騎乘者：輸入出發地和目的地，推薦最可能有車的借車站和有空位的還車站。調度中心：組員的調車重播頁面（SkyUwU/youbike_rebalancing），11 月 2 日同一個時段，三組車隊並排：照抄現況、ST-GNN、LightGBM。下方是三個結論和限制。");
   const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
   [["demo_rider.png", "Rider: type From and To; the page suggests the station most likely to have a bike, and one with a free dock when you arrive"],
-   ["demo_cmp.png", "Dispatch center: the team's rebalancing replay, persistence (left) vs LightGBM (right), Nov 2 at 09:30"]].forEach(([f, c], i) => {
+   ["demo_cmp.png", "Dispatch center: the team's rebalancing replay with three fleets, persistence | ST-GNN | LightGBM, Nov 2 at 09:30"]].forEach(([f, c], i) => {
     const x = M + i * (iw + 0.3);
     s.addImage({ path: path.join(IMG, f), x, y: 1.6, w: iw, h: ih, objectName: on("demo") });
     txt(s, c, { x, y: 1.65 + ih, w: iw, h: 0.45, fontSize: 11.5, color: "5B6573" });
@@ -590,7 +590,7 @@ async function buildDemo2() {
     "這頁切到網頁現場操作（lgbm/demo/ 下跑 python -m http.server，開 index.html）。騎乘者分頁：選場景、輸入起訖點。調度中心分頁：組員的重播頁面，選早上、中午或傍晚，按播放，點車號看派車，點站看兩邊車數。");
   const iw = (CW - 0.3) / 2, ih = iw * 1335 / 2760;
   ["demo_rider.png", "demo_cmp.png"].forEach((f, i) => d.addImage({ path: path.join(IMG, f), x: M + i * (iw + 0.3), y: 1.7, w: iw, h: ih, objectName: on("demo") }));
-  txt(d, "Rider: From → To with the station most likely to have a bike and a free dock · Dispatch center: the team's replay, persistence vs LightGBM, same trucks",
+  txt(d, "Rider: From → To, both models' forecasts side by side · Dispatch center: the team's replay with three fleets, persistence | ST-GNN | LightGBM",
     { x: M, y: 1.9 + ih, w: CW, h: 0.5, fontSize: 14, color: ctx.C.text1 });
   aRebalResults(ctx, "Talk (5 min)");
   const t = slide(ctx, "DARK", "Talk (5 min)", "TAKEAWAYS", "Recent history does most of the work; forecasts pay off in dispatch", "收尾：三個結論，接著開放問答。");
