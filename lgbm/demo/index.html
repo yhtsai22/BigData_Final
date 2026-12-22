@@ -567,8 +567,9 @@ function glancePanel() {
       `<td><span class="v">${o.now}</span></td><td>${fc(o)}</td><td>${act(o)}</td></tr>`;
     html += `<div class="leg2"><div class="lh">${lab} · ${unit}, forecast for ${tm}</div><table class="trip">` +
       `<tr><th></th><th>Now ${t}</th><th>${mname} ${tm}</th><th>Actually</th></tr>` +
-      row(b, "sug", a.s === b.s ? "Suggested · same as without forecast" : "Suggested") +
-      (a.s === b.s ? "" : row(a, "app", `Without forecast (nearest with ${unit} now)`)) + `</table>`;
+      (a.s === b.s ? row(b, "sug", `At ${t} you'd choose · ${mname} agrees`)
+        : row(a, "app", `At ${t} you'd choose (no forecast)`) +
+          row(b, "sug", `${mname} suggests`)) + `</table>`;
     if (S.reveal && a.s !== b.s && a.real !== null && b.real !== null)
       html += `<p class="verdict2">` + (a.real === 0 && b.real > 0 ? `<b class="ok">The forecast helped.</b>` : a.real > 0 && b.real === 0 ? `<b class="bad">The forecast did not help.</b>` :
         a.real > 0 ? `Both worked.` : `Neither had any left.`) + `</p>`;
