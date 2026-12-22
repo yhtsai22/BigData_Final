@@ -82,6 +82,15 @@ border:1px solid var(--line);border-radius:8px;z-index:5;box-shadow:0 8px 24px #
 .nums .lead{outline:2px solid var(--ink)}.nums .lead b{font-size:30px}
 .nums .quiet{opacity:.6}
 .cmp .one{grid-column:2/-1;background:none;border:1px dashed var(--line)}
+.glance{border:2px solid var(--ink)}
+.glance .route{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink2);margin:2px 0 4px}
+.glance .leg2{border-top:1px solid var(--line);padding:10px 0 2px}
+.glance .lh{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.04em;text-transform:uppercase}
+.glance .go{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:2px 0}
+.glance .go b{font-size:19px}
+.glance .vs{font-size:14px;margin:4px 0 0}
+.glance .res{font-size:14px;margin:6px 0 0;padding:6px 9px;border-radius:8px;background:light-dark(#fff6d6,#2e2a1a)}
+.card h2.small{font-size:16px;color:var(--ink2)}
 .nums .act b.q{color:var(--ink2);font-size:17px}
 .ok{color:var(--okink);font-weight:700}.bad{color:var(--empty);font-weight:700}
 details.more{margin-top:8px}details.more summary{cursor:pointer;font-size:14px;color:var(--ink2);min-height:32px}
@@ -173,9 +182,9 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
       <span class="seg" id="model"><button data-m="lgbm" aria-pressed="true">LightGBM</button><button data-m="gnn">ST-GNN</button></span></div>
     <p class="hint" id="gnnNote" style="margin:8px 0 0"></p>
   </section>
-  <section class="card"><h2>1 · Pick up a bike</h2><div id="pickBody"><p class="hint">Enter where you are.</p></div></section>
-  <section class="card" id="rideCard" hidden><div class="ride" id="rideBody"></div></section>
-  <section class="card"><h2>2 · Return it</h2><div id="dropBody"><p class="hint">Enter where you are going.</p></div></section>
+  <section class="card glance" id="glanceCard" hidden><h2>Your trip</h2><div id="glanceBody"></div></section>
+  <section class="card"><h2 class="small">Pick-up station: now, forecast, actually</h2><div id="pickBody"><p class="hint">Enter where you are.</p></div></section>
+  <section class="card"><h2 class="small">Return station: now, forecast, actually</h2><div id="dropBody"><p class="hint">Enter where you are going.</p></div></section>
 </div>
 
 <!-- ============ dispatch center view ============ -->
@@ -210,7 +219,6 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
   </section>
 </div>
 
-<section class="card" id="checkCard" hidden style="grid-column:1/-1"><h2>3 · Did the forecast help?</h2><div id="checkBody"></div></section>
 <details class="card explain" id="riderExplain">
   <summary>How this works, and how accurate it is (rider)</summary>
   <div id="riderExplainBody"></div>
@@ -516,7 +524,7 @@ function riderPanel() {
     (S.D.gpb15 ? "ST-GNN forecasts every 10 min, so its numbers appear at :00 and :30 only." : "");
   if (S.model === "gnn" && !(S.D.gpb15 && [...Array(N()).keys()].some(s => val("gpb15", S.ti, s) !== null))) {
     $("pickBody").innerHTML = $("dropBody").innerHTML = `<p class="hint">No ST-GNN forecast at ${S.D.times[S.ti]}: the ST-GNN forecasts every 10 min, so move the slider to :00 or :30.</p>`;
-    $("rideCard").hidden = true; $("checkCard").hidden = true; return;
+    $("glanceCard").hidden = true; return;
   }
   if (!S.O) $("pickBody").innerHTML = `<p class="hint">Enter where you are, or click the map.</p>`;
   else if (!pl.pick) $("pickBody").innerHTML = `<p class="hint">No station with data within 1 km of this point.</p>`;
@@ -528,13 +536,8 @@ function riderPanel() {
       alt = `<div class="alt">The nearest station, <b>${esc(S.st.name[n.s])}</b>, ${n.now === 0 ? "is empty now" : n.p !== null ? `has a <span class="risk">${n.p}%</span> chance of being empty in 15 min (${S.model === "lgbm" ? "LightGBM" : "ST-GNN"})` : `is forecast to have ${fv(n.f)} bikes in 15 min (${S.model === "lgbm" ? "LightGBM" : "ST-GNN"})`}` +
         `. We suggest the station above instead${extra > 0 ? `: ${extra} m more walking` : ""}.</div>`;
     }
-    $("pickBody").innerHTML = stationCard(p.rec, "pick", 15) + alt + others(p, "pick", 15);
+    $("pickBody").innerHTML = stationCard(p.rec, "pick", 15) + others(p, "pick", 15);   // why-not-the-nearest is in "Your trip"
   }
-  if (pl.pick && pl.drop && pl.ride !== undefined) {
-    $("rideCard").hidden = false;
-    $("rideBody").innerHTML = `<span style="font-size:26px">🚲</span><span>Ride about <b>${(pl.ride / 1000).toFixed(1)} km</b>, ${Math.max(1, Math.round(pl.ride / RIDE))} min.
-      You reach the return station around <b>${hhmm(mins(S.D.times[S.ti]) + Math.round(pl.drop.arrive))}</b>, so we use the <b>+${pl.drop.h} min</b> forecast there.</span>`;
-  } else $("rideCard").hidden = true;
   if (!S.Dst) $("dropBody").innerHTML = `<p class="hint">Enter where you are going, or click the map again.</p>`;
   else if (!pl.drop) $("dropBody").innerHTML = `<p class="hint">No station with data within 1 km of the destination.</p>`;
   else {
@@ -545,46 +548,49 @@ function riderPanel() {
       alt = `<div class="alt">The nearest station, <b>${esc(S.st.name[n.s])}</b>, ${n.p !== null ? `has a <span class="riskb">${n.p}%</span> chance of having no free dock` : `is forecast to have ${fv(n.f)} free docks`} (${S.model === "lgbm" ? "LightGBM" : "ST-GNN"})` +
         `. We suggest the station above instead.</div>`;
     }
-    $("dropBody").innerHTML = stationCard(d.rec, "drop", d.h) + alt + others(d, "drop", d.h);
+    $("dropBody").innerHTML = stationCard(d.rec, "drop", d.h) + others(d, "drop", d.h);
   }
-  checkPanel();
+  glancePanel();
 }
-// "Did the forecast help?": the station an app that only shows the current count would send you to (the nearest one
-// with a bike / a free dock now) next to the one the forecast suggests, and what each really had when you got there
-function checkPanel() {
-  const pl = S.plan, legs = [];
-  if (pl.pick) legs.push(["Pick up", pl.pick, "pick", 15]);
-  if (pl.drop) legs.push(["Return", pl.drop, "drop", pl.drop.h]);
-  $("checkCard").hidden = !legs.length;
-  if (!legs.length) return;
-  const mname = S.model === "lgbm" ? "LightGBM" : "ST-GNN", t = S.D.times[S.ti];
-  const cellOf = (o, kind, tm) => {
-    const word = kind === "pick" ? "bikes" : "free docks";
-    const got = !S.reveal ? `<span class="sub">at ${tm}: ?</span>` : o.real === null ? `<span class="sub">at ${tm}: no data</span>` :
-      `at ${tm}: <span class="${o.real === 0 ? "bad" : "ok"}">${o.real} ${word} ${o.real === 0 ? "✗" : "✓"}</span>`;
-    return `<b>${esc(S.st.name[o.s])}</b><div class="sub">${Math.round(o.d * ROUTE)} m · now ${o.now} ${word}</div><div>${got}</div>`;
-  };
-  let html = `<p class="hint" style="margin:0 0 4px">Same moment, two ways to choose a station. <b>Current count only</b>: what an app that shows the count at ${t} would send you to, the nearest station with a bike (or a free dock) now. <b>Forecast</b>: the station ${mname} suggests. ${S.reveal ? "The last column says which choice worked." : "Press <b>Reveal actual</b> to see which choice worked."}</p>
-    <div class="cmp"><div class="h"></div><div class="h">Current count only</div><div class="h">Forecast (${mname})</div><div class="h vd">What happened</div>`;
-  for (const [lab, part, kind, h] of legs) {
-    const tm = hhmm(mins(t) + h), a = part.naive, b = part.rec, word = kind === "pick" ? "bike" : "free dock";
-    let v = `<span class="sub">?</span>`;
+// "Your trip": where to go, why, and what an app showing only the current count would choose instead (the nearest
+// station with a bike / free dock now); after Reveal actual, what each choice really had on arrival
+function glancePanel() {
+  const pl = S.plan, t = S.D.times[S.ti], mname = S.model === "lgbm" ? "LightGBM" : "ST-GNN";
+  $("glanceCard").hidden = !(pl.pick || pl.drop);
+  if (!(pl.pick || pl.drop)) return;
+  const walk = o => `${Math.round(o.d * ROUTE)} m walk`;
+  const badge = (o, kind) => !o.risky ? `<span class="badge b-ok">Likely fine</span>` : kind === "pick" ? `<span class="badge b-empty">May run out</span>` : `<span class="badge b-full">May be full</span>`;
+  let html = "";
+  if (pl.pick && pl.drop && pl.ride !== undefined)
+    html += `<div class="route"><span style="font-size:22px">🚲</span><span>Ride <b>${(pl.ride / 1000).toFixed(1)} km</b>, about ${Math.max(1, Math.round(pl.ride / RIDE))} min · you reach the return station around <b>${hhmm(mins(t) + Math.round(pl.drop.arrive))}</b>, so the return uses the <b>+${pl.drop.h} min</b> forecast</span></div>`;
+  let helped = 0, legs = 0;
+  for (const [lab, part, kind, h] of [["1 · Pick up", pl.pick, "pick", 15], ["2 · Return", pl.drop, "drop", pl.drop?.h]]) {
+    if (!part) continue;
+    legs++;
+    const tm = hhmm(mins(t) + h), a = part.naive, b = part.rec, word = kind === "pick" ? "bikes" : "free docks", one = kind === "pick" ? "bike" : "free dock";
+    const n = v => `${v} ${v === 1 ? one : word}`;
+    const k = kind === "pick" ? "empty" : "full";
+    html += `<div class="leg2"><div class="lh">${lab} · +${h} min</div><div class="go"><b>${esc(S.st.name[b.s])}</b><span class="sub">${walk(b)}</span>${badge(b, kind)}</div>`;
+    if (a.s === b.s) html += `<div class="vs sub">Also the station an app showing only the current count would choose (${n(a.now)} now)${kind === "pick" && !b.risky && b.now > 3 && b.walk < 10 ? ": for a short walk the count now is enough" : ""}.</div>`;
+    else if (b.d < a.d) html += `<div class="vs"><b>${esc(S.st.name[b.s])}</b> has ${n(b.now)} now, so an app showing only the current count skips it and sends you farther, to <b>${esc(S.st.name[a.s])}</b> (${walk(a)}, ${n(a.now)} now). ${mname} expects ${esc(S.st.name[b.s])} to have about ${n(b.f)} by ${tm}.</div>`;
+    else html += `<div class="vs">Showing only the current count, an app would send you to the nearer <b>${esc(S.st.name[a.s])}</b> (${walk(a)}, ${n(a.now)} now). ${mname} gives it a <span class="${kind === "pick" ? "risk" : "riskb"}">${a.p ?? "–"}%</span> chance of being ${k} at ${tm}, so it suggests the station above.</div>`;
     if (S.reveal && a.real !== null && b.real !== null) {
-      if (a.s === b.s) v = a.real === 0 ? `Both choose this station, and it had no ${word} left.` : `Both choose the same station; it worked.`;
-      else if (a.real === 0 && b.real > 0) v = `<span class="ok">The forecast helped.</span> The current count led to a station with no ${word} left; the suggested one had ${b.real}.`;
-      else if (a.real > 0 && b.real === 0) v = `<span class="bad">The forecast did not help.</span> The suggested station had none left; the nearest still had ${a.real}.`;
-      else if (a.real > 0) v = `Both had a ${word}; the forecast cost ${Math.max(0, Math.round((b.d - a.d) * ROUTE))} m more walking.`;
-      else v = `Neither station had a ${word} left.`;
+      const mark = v => v === 0 ? `<span class="bad">0 ${word} ✗</span>` : `<span class="ok">${n(v)} ✓</span>`;
+      let r;
+      if (a.s === b.s) r = `At ${tm}: ${mark(b.real)}.`;
+      else {
+        r = `At ${tm}: suggested ${mark(b.real)} · current-count choice ${mark(a.real)}. `;
+        r += a.real === 0 && b.real > 0 ? `<b class="ok">The forecast helped.</b>` : a.real > 0 && b.real === 0 ? `<b class="bad">The forecast did not help.</b>` :
+          a.real > 0 ? `Both worked; the forecast cost ${Math.max(0, Math.round((b.d - a.d) * ROUTE))} m more walking.` : `Neither had a ${one} left.`;
+        if (a.real === 0 && b.real > 0) helped++;
+      }
+      html += `<div class="res">${r}</div>`;
     }
-    if (kind === "pick" && a.s === b.s) {
-      const got = !S.reveal || a.real === null ? "" : ` At ${tm} it ${a.real === 0 ? `<span class="bad">had no bike left</span>` : `<span class="ok">had ${a.real} bikes</span>`}.`;
-      html += `<div class="leg">${lab}</div><div class="one">Both choose the same station, <b>${esc(S.st.name[a.s])}</b> (${a.now} bikes now): for a short walk the count now is enough.${got}</div>`;
-      continue;
-    }
-    html += `<div class="leg">${lab}<div class="sub" style="font-weight:400">+${h} min</div></div><div>${cellOf(a, kind, tm)}</div><div class="mine">${a.s === b.s ? `<span class="sub">same station</span>` : cellOf(b, kind, tm)}</div><div class="vd">${v}</div>`;
+    html += `</div>`;
   }
-  html += `</div><p class="verdict">These scenes are picked examples. Over all test rows, the accuracy tables below say how often the forecast is right.</p>`;
-  $("checkBody").innerHTML = html;
+  html += S.reveal ? `<p class="note" style="margin:8px 0 0">Jump-to scenes are picked examples; the accuracy tables at the bottom say how often the forecast is right overall.</p>`
+    : `<p class="note" style="margin:8px 0 0">Press <b>Reveal actual</b> to see what each station really had when you got there.</p>`;
+  $("glanceBody").innerHTML = html;
 }
 function fitRide() {
   planRide();
@@ -841,7 +847,7 @@ function setView(v) {
   $("riderSide").hidden = v !== "rider"; $("opsSide").hidden = true;
   $("mapbox").hidden = v === "ops"; document.querySelector(".bar").hidden = v === "ops"; $("opsFrame").hidden = v !== "ops";
   if (v === "ops" && !$("opsIframe").src) openReplay("index.html");
-  $("riderExplain").hidden = v !== "rider"; $("opsExplain").hidden = v !== "ops"; if (v !== "rider") $("checkCard").hidden = true;
+  $("riderExplain").hidden = v !== "rider"; $("opsExplain").hidden = v !== "ops";
   document.querySelectorAll(".ops-only").forEach(e => e.hidden = v !== "ops");
   $("title").textContent = v === "rider" ? "Will there be a bike when I get there?" : "Where should the trucks go next?";
   $("sub").innerHTML = v === "rider"
@@ -869,11 +875,14 @@ async function loadDay(day) {
   update();
 }
 const PRESETS = [
-  // three rides whose return leg uses the +15, +30 and +60 min forecast; in each the return station nearest the
-  // destination still has docks now, LightGBM warns it will be full, and it really is full on arrival
-  {lab: "Rider · +15 min · Fri Nov 13 17:00 · MRT Taipei City Hall → MRT Songshan (1.8 km)", view: "rider", day: "2026-11-13", t: "17:00", from: "市政府", to: "松山"},
-  {lab: "Rider · +30 min · Wed Nov 18 17:00 · MRT Xingtian Temple → MRT Technology Building (5.0 km)", view: "rider", day: "2026-11-18", t: "17:00", from: "行天宮", to: "科技大樓"},
-  {lab: "Rider · +60 min · Thu Nov 12 07:00 · MRT Daan → MRT Donghu (10.2 km)", view: "rider", day: "2026-11-12", t: "07:00", from: "大安", to: "東湖"},
+  // scenes where the forecast helped with BOTH models (same cut-offs): the station an app showing only the current
+  // count would pick really had no bike / no free dock on arrival, the suggested one did (search: scratchpad useful.py).
+  // "nearest fills up": the nearest station has room now but is forecast to fill; "frees up": the nearest is full now
+  {lab: "Return · +15 min · nearest fills up · Wed Nov 18 17:00 · MRT Nangang Exhibition Center → MRT Nangang", view: "rider", day: "2026-11-18", t: "17:00", from: "南港展覽館", to: "南港"},
+  {lab: "Return · +30 min · nearest fills up · Mon Nov 23 07:30 · MRT Neihu → MRT Donghu", view: "rider", day: "2026-11-23", t: "07:30", from: "內湖", to: "東湖"},
+  {lab: "Return · +60 min · nearest fills up · Thu Nov 12 07:00 · MRT Zhongshan Junior High School → MRT Donghu", view: "rider", day: "2026-11-12", t: "07:00", from: "中山國中", to: "東湖"},
+  {lab: "Return · +15 min · nearest frees up · Tue Nov 10 19:00 · MRT Chiang Kai-shek Memorial Hall → MRT Dongmen", view: "rider", day: "2026-11-10", t: "19:00", from: "中正紀念堂", to: "東門"},
+  {lab: "Pick up · +15 min · nearest runs out · Tue Nov 24 21:00 · MRT Taipei Arena → MRT Nanjing Fuxing", view: "rider", day: "2026-11-24", t: "21:00", from: "台北小巨蛋", to: "南京復興"},
   {lab: "Dispatch center · the team's replay, Nov 2 (persistence | LightGBM | ST-GNN)", view: "ops", day: "2026-11-24", t: "08:00"},
 ];
 async function applyPreset(p) {
