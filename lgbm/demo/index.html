@@ -557,7 +557,7 @@ function glancePanel() {
   for (const [lab, part, kind, h] of [["1 · Pick up", pl.pick, "pick", 15], ["2 · Return", pl.drop, "drop", pl.drop?.h]]) {
     if (!part) continue;
     const tm = hhmm(mins(t) + h), a = part.naive, b = part.rec;
-    const unit = kind === "pick" ? "bikes" : "docks", risk = kind === "pick" ? "empty" : "full", rc = kind === "pick" ? "risk" : "riskb";
+    const unit = kind === "pick" ? "bikes" : "free docks", risk = kind === "pick" ? "empty" : "full", rc = kind === "pick" ? "risk" : "riskb";
     const fc = o => o.p !== null && o.p !== undefined
       ? `<span class="v">≈${o.f}</span><span class="u ${o.risky ? rc : ""}">${o.p}% ${risk}</span>`
       : `<span class="v">≈${o.f ?? "–"}</span>`;
@@ -565,10 +565,10 @@ function glancePanel() {
       : o.real === 0 ? `<span class="v bad">0 ✗</span>` : `<span class="v ok">${o.real} ✓</span>`;
     const row = (o, cls, tag) => `<tr class="${cls}"><td class="st"><small>${tag}</small><b>${esc(S.st.name[o.s])}</b> <span class="u">${Math.round(o.d * ROUTE)} m</span></td>` +
       `<td><span class="v">${o.now}</span></td><td>${fc(o)}</td><td>${act(o)}</td></tr>`;
-    html += `<div class="leg2"><div class="lh">${lab} · +${h} min · ${unit}</div><table class="trip">` +
+    html += `<div class="leg2"><div class="lh">${lab} · ${unit}, forecast for ${tm}</div><table class="trip">` +
       `<tr><th></th><th>Now ${t}</th><th>${mname} ${tm}</th><th>Actually</th></tr>` +
-      row(b, "sug", a.s === b.s ? "Suggested · same as the app" : "Suggested") +
-      (a.s === b.s ? "" : row(a, "app", "App showing only the count now")) + `</table>`;
+      row(b, "sug", a.s === b.s ? "Suggested · same as without forecast" : "Suggested") +
+      (a.s === b.s ? "" : row(a, "app", `Without forecast (nearest with ${unit} now)`)) + `</table>`;
     if (S.reveal && a.s !== b.s && a.real !== null && b.real !== null)
       html += `<p class="verdict2">` + (a.real === 0 && b.real > 0 ? `<b class="ok">The forecast helped.</b>` : a.real > 0 && b.real === 0 ? `<b class="bad">The forecast did not help.</b>` :
         a.real > 0 ? `Both worked.` : `Neither had any left.`) + `</p>`;
