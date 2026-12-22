@@ -579,7 +579,7 @@ function glancePanel() {
         `<td><span class="v">${o.now}</span></td><td>${fc(o, "lgbm")}</td><td>${fc(o, "gnn")}</td><td>${act(o)}</td></tr>`;
     }
     html += `<div class="leg2"><div class="lh">${lab} · ${unit} at ${tm} <span style="text-transform:none;font-weight:500;letter-spacing:0">· forecast ≈count, % chance ${risk}</span></div><table class="trip">` +
-      `<tr><th></th><th>Now ${t}</th><th>LightGBM</th><th>ST-GNN</th><th>Actually</th></tr>` + rows + `</table>`;
+      `<tr><th></th><th>Now ${t}</th><th>LightGBM → ${tm}</th><th>ST-GNN → ${tm}</th><th>Actually ${tm}</th></tr>` + rows + `</table>`;
     if (S.reveal && a.real !== null) {
       const res = m => { const r = recs[m]; if (!r) return null; const nm = m === "lgbm" ? "LightGBM" : "ST-GNN";
         if (r.s === a.s) return `${nm}: same station as without a forecast`;
