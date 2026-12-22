@@ -92,6 +92,8 @@ border:1px solid var(--line);border-radius:8px;z-index:5;box-shadow:0 8px 24px #
 .glance .lh{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.04em;text-transform:uppercase}
 .glance .go{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:2px 0}
 .glance .go b{font-size:19px}
+.glance .nowline{font-size:15px;margin:2px 0 0}
+.glance .nowline b{font-family:"Inter Tight";font-size:18px;font-variant-numeric:tabular-nums}
 .glance .vs{font-size:14px;margin:4px 0 0}
 .glance .res{font-size:14px;margin:8px 0 0;padding:6px 9px;border-radius:8px;background:light-dark(#fff6d6,#2e2a1a)}
 .card h2.small{font-size:16px;color:var(--ink2)}
@@ -577,8 +579,9 @@ function glancePanel() {
     const n = v => `${v} ${v === 1 ? one : word}`;
     const k = kind === "pick" ? "empty" : "full";
     html += `<div class="leg2"><div class="lh">${lab} · +${h} min</div><div class="go"><b>${esc(S.st.name[b.s])}</b><span class="sub">${walk(b)}</span>${badge(b, kind)}</div>`;
-    if (a.s === b.s) html += `<div class="vs sub">Also the station an app showing only the current count would choose (${n(a.now)} now)${kind === "pick" && !b.risky && b.now > 3 && b.walk < 10 ? ": for a short walk the count now is enough" : ""}.</div>`;
-    else if (b.d < a.d) html += `<div class="vs"><b>${esc(S.st.name[b.s])}</b> has ${n(b.now)} now, so an app showing only the current count skips it and sends you farther, to <b>${esc(S.st.name[a.s])}</b> (${walk(a)}, ${n(a.now)} now). ${mname} expects ${esc(S.st.name[b.s])} to have about ${n(b.f)} by ${tm}.</div>`;
+    html += `<div class="nowline">Now, ${t}: <b>${b.now}</b> ${b.now === 1 ? one : word}</div>`;
+    if (a.s === b.s) html += `<div class="vs sub">Also the station an app showing only the current count would choose${kind === "pick" && !b.risky && b.now > 3 && b.walk < 10 ? ": for a short walk the count now is enough" : ""}.</div>`;
+    else if (b.d < a.d) html += `<div class="vs">An app showing only the current count skips it and sends you farther, to <b>${esc(S.st.name[a.s])}</b> (${walk(a)}, ${n(a.now)} now). ${mname} expects this station to have about ${n(b.f)} by ${tm}.</div>`;
     else html += `<div class="vs">Showing only the current count, an app would send you to the nearer <b>${esc(S.st.name[a.s])}</b> (${walk(a)}, ${n(a.now)} now). ${mname} gives it a <span class="${kind === "pick" ? "risk" : "riskb"}">${a.p ?? "–"}%</span> chance of being ${k} at ${tm}, so it suggests the station above.</div>`;
     if (S.reveal && a.real !== null && b.real !== null) {
       const mark = v => v === 0 ? `<span class="bad">0 ${word} ✗</span>` : `<span class="ok">${n(v)} ✓</span>`;
