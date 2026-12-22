@@ -38,7 +38,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .time{flex:1 1 260px;display:flex;gap:10px;align-items:center}
 .time input{flex:1;accent-color:var(--accent);min-height:44px}
 .clock{font-family:"Inter Tight";font-size:28px;font-weight:700;min-width:3.2em;font-variant-numeric:tabular-nums}
-@media(min-width:961px){.mapbox{position:sticky;top:12px;align-self:start}}
+.mapbox{align-self:start}
 .mapbox{position:relative;background:var(--map);border-radius:10px;overflow:hidden;min-height:440px;height:min(74vh,780px)}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .legend{position:absolute;left:12px;bottom:12px;background:#000c;color:#eef;padding:8px 10px;border-radius:8px;
@@ -84,12 +84,16 @@ border:1px solid var(--line);border-radius:8px;z-index:5;box-shadow:0 8px 24px #
 .cmp .one{grid-column:2/-1;background:none;border:1px dashed var(--line)}
 .glance{border:2px solid var(--ink)}
 .glance .route{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink2);margin:2px 0 4px}
-.glance .leg2{border-top:1px solid var(--line);padding:10px 0 2px}
+.riderTop{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:16px;align-items:stretch}
+@media(max-width:960px){.riderTop{grid-template-columns:minmax(0,1fr)}}
+.glance .legs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+@media(max-width:760px){.glance .legs{grid-template-columns:minmax(0,1fr)}}
+.glance .leg2{background:var(--bg);border-radius:8px;padding:10px 12px}
 .glance .lh{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.04em;text-transform:uppercase}
 .glance .go{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:2px 0}
 .glance .go b{font-size:19px}
 .glance .vs{font-size:14px;margin:4px 0 0}
-.glance .res{font-size:14px;margin:6px 0 0;padding:6px 9px;border-radius:8px;background:light-dark(#fff6d6,#2e2a1a)}
+.glance .res{font-size:14px;margin:8px 0 0;padding:6px 9px;border-radius:8px;background:light-dark(#fff6d6,#2e2a1a)}
 .card h2.small{font-size:16px;color:var(--ink2)}
 .nums .act b.q{color:var(--ink2);font-size:17px}
 .ok{color:var(--okink);font-weight:700}.bad{color:var(--empty);font-weight:700}
@@ -163,17 +167,9 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
   <button id="reveal" aria-pressed="false">Reveal actual</button>
   <label>Jump to <select id="preset"><option value="">choose a scene…</option></select></label>
 </div>
-<div class="mapbox" id="mapbox">
-  <canvas id="map" aria-label="Map of YouBike stations in Taipei"></canvas>
-  <div id="loading">Loading data…</div>
-  <div class="legend" id="legend"></div>
-  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Show all of Taipei">⟲</button></div>
-  <div class="tip" id="tip"></div>
-</div>
-
-<!-- ============ rider view ============ -->
-<div class="side" id="riderSide">
-  <section class="card">
+<!-- ============ rider view: plan + trip summary above the map, station details beside it ============ -->
+<div class="riderTop" id="riderTop">
+  <section class="card plan">
     <h2>Plan a ride</h2>
     <div class="field"><label for="from">From</label><input type="text" id="from" autocomplete="off" placeholder="A place, MRT station or address"><ul class="sugg" id="fromSugg" hidden role="listbox"></ul></div>
     <div class="field"><label for="to">To</label><input type="text" id="to" autocomplete="off" placeholder="Where are you going?"><ul class="sugg" id="toSugg" hidden role="listbox"></ul></div>
@@ -182,7 +178,17 @@ footer{max-width:1440px;margin:auto;padding:0 clamp(16px,3vw,32px) 28px;color:va
       <span class="seg" id="model"><button data-m="lgbm" aria-pressed="true">LightGBM</button><button data-m="gnn">ST-GNN</button></span></div>
     <p class="hint" id="gnnNote" style="margin:8px 0 0"></p>
   </section>
-  <section class="card glance" id="glanceCard" hidden><h2>Your trip</h2><div id="glanceBody"></div></section>
+  <section class="card glance" id="glanceCard"><h2>Your trip</h2><div id="glanceBody"><p class="hint">Enter where you are and where you are going, or pick a scene in <b>Jump to</b>.</p></div></section>
+</div>
+<div class="mapbox" id="mapbox">
+  <canvas id="map" aria-label="Map of YouBike stations in Taipei"></canvas>
+  <div id="loading">Loading data…</div>
+  <div class="legend" id="legend"></div>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Show all of Taipei">⟲</button></div>
+  <div class="tip" id="tip"></div>
+</div>
+
+<div class="side" id="riderSide">
   <section class="card"><h2 class="small">Pick-up station: now, forecast, actually</h2><div id="pickBody"><p class="hint">Enter where you are.</p></div></section>
   <section class="card"><h2 class="small">Return station: now, forecast, actually</h2><div id="dropBody"><p class="hint">Enter where you are going.</p></div></section>
 </div>
@@ -524,7 +530,7 @@ function riderPanel() {
     (S.D.gpb15 ? "ST-GNN forecasts every 10 min, so its numbers appear at :00 and :30 only." : "");
   if (S.model === "gnn" && !(S.D.gpb15 && [...Array(N()).keys()].some(s => val("gpb15", S.ti, s) !== null))) {
     $("pickBody").innerHTML = $("dropBody").innerHTML = `<p class="hint">No ST-GNN forecast at ${S.D.times[S.ti]}: the ST-GNN forecasts every 10 min, so move the slider to :00 or :30.</p>`;
-    $("glanceCard").hidden = true; return;
+    $("glanceBody").innerHTML = `<p class="hint">No ST-GNN forecast at ${S.D.times[S.ti]}: move the slider to :00 or :30, or switch to LightGBM.</p>`; return;
   }
   if (!S.O) $("pickBody").innerHTML = `<p class="hint">Enter where you are, or click the map.</p>`;
   else if (!pl.pick) $("pickBody").innerHTML = `<p class="hint">No station with data within 1 km of this point.</p>`;
@@ -556,14 +562,14 @@ function riderPanel() {
 // station with a bike / free dock now); after Reveal actual, what each choice really had on arrival
 function glancePanel() {
   const pl = S.plan, t = S.D.times[S.ti], mname = S.model === "lgbm" ? "LightGBM" : "ST-GNN";
-  $("glanceCard").hidden = !(pl.pick || pl.drop);
-  if (!(pl.pick || pl.drop)) return;
+  if (!(pl.pick || pl.drop)) { $("glanceBody").innerHTML = `<p class="hint">Enter where you are and where you are going, or pick a scene in <b>Jump to</b>.</p>`; return; }
   const walk = o => `${Math.round(o.d * ROUTE)} m walk`;
   const badge = (o, kind) => !o.risky ? `<span class="badge b-ok">Likely fine</span>` : kind === "pick" ? `<span class="badge b-empty">May run out</span>` : `<span class="badge b-full">May be full</span>`;
   let html = "";
   if (pl.pick && pl.drop && pl.ride !== undefined)
     html += `<div class="route"><span style="font-size:22px">🚲</span><span>Ride <b>${(pl.ride / 1000).toFixed(1)} km</b>, about ${Math.max(1, Math.round(pl.ride / RIDE))} min · you reach the return station around <b>${hhmm(mins(t) + Math.round(pl.drop.arrive))}</b>, so the return uses the <b>+${pl.drop.h} min</b> forecast</span></div>`;
   let helped = 0, legs = 0;
+  html += `<div class="legs">`;
   for (const [lab, part, kind, h] of [["1 · Pick up", pl.pick, "pick", 15], ["2 · Return", pl.drop, "drop", pl.drop?.h]]) {
     if (!part) continue;
     legs++;
@@ -588,6 +594,7 @@ function glancePanel() {
     }
     html += `</div>`;
   }
+  html += `</div>`;
   html += S.reveal ? `<p class="note" style="margin:8px 0 0">Jump-to scenes are picked examples; the accuracy tables at the bottom say how often the forecast is right overall.</p>`
     : `<p class="note" style="margin:8px 0 0">Press <b>Reveal actual</b> to see what each station really had when you got there.</p>`;
   $("glanceBody").innerHTML = html;
@@ -844,7 +851,7 @@ function update() {
 function setView(v) {
   S.view = v;
   $("tabRider").setAttribute("aria-selected", v === "rider"); $("tabOps").setAttribute("aria-selected", v === "ops");
-  $("riderSide").hidden = v !== "rider"; $("opsSide").hidden = true;
+  $("riderSide").hidden = $("riderTop").hidden = v !== "rider"; $("opsSide").hidden = true;
   $("mapbox").hidden = v === "ops"; document.querySelector(".bar").hidden = v === "ops"; $("opsFrame").hidden = v !== "ops";
   if (v === "ops" && !$("opsIframe").src) openReplay("index.html");
   $("riderExplain").hidden = v !== "rider"; $("opsExplain").hidden = v !== "ops";
