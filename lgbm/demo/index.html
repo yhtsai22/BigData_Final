@@ -79,6 +79,9 @@ border:1px solid var(--line);border-radius:8px;z-index:5;box-shadow:0 8px 24px #
 .real{color:var(--ink);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
 .ride{display:flex;gap:14px;align-items:center;font-size:15px}
 .nums .act{background:light-dark(#fff6d6,#2e2a1a)}
+.nums .lead{outline:2px solid var(--ink)}.nums .lead b{font-size:30px}
+.nums .quiet{opacity:.6}
+.cmp .one{grid-column:2/-1;background:none;border:1px dashed var(--line)}
 .nums .act b.q{color:var(--ink2);font-size:17px}
 .ok{color:var(--okink);font-weight:700}.bad{color:var(--empty);font-weight:700}
 details.more{margin-top:8px}details.more summary{cursor:pointer;font-size:14px;color:var(--ink2);min-height:32px}
@@ -483,10 +486,16 @@ function stationCard(o, kind, h) {
   const cell = (m, k) => { const v = o.b[m][k], r = o.b[m].risky && k === "p"; const txt = k === "f" ? fv(v) : pctv(v);
     return `<span style="display:block;${m === S.model ? "font-weight:700" : "opacity:.7;font-size:15px"}" class="${r ? rc : ""}">${m === "lgbm" ? "LightGBM" : "ST-GNN"} ${txt}</span>`; };
   const both2 = m => `${cell(m, "f").replace("</span>", ` · ${pctv(o.b[m].p)}</span>`)}`;
+  // pick-up: a short walk to a station with bikes now -> the count now is the guide; the forecast matters when the
+  // station is nearly empty, flagged, or a long walk away (thresholds are display rules, not part of the model)
+  const why = kind !== "pick" ? "" : o.risky ? "flagged by the forecast" : o.now <= 3 ? `only ${o.now} left now` : o.walk >= 10 ? "a long walk" : "";
+  const lead = kind === "pick" && !why;
   return `<div class="pickrow"><div>${stLabel(o.s)}<div class="sub">${Math.round(o.d * ROUTE)} m walk · about ${Math.max(1, Math.round(o.walk))} min</div></div>${badge}</div>
-   <div class="nums"><div><small>now, ${t}</small><b>${o.now}</b><small>${word}</small></div>
-     <div><small>forecast for ${tm}</small><b style="font-size:16px">${both2("lgbm")}${both2("gnn")}</b><small>${word} · chance ${kind === "pick" ? "empty" : "full"}</small></div>
-     <div class="act"><small>actually at ${tm}</small>${S.reveal ? `<b class="${o.real === 0 ? "bad" : ""}">${o.real ?? "–"}</b><small>${word}</small>` : `<b class="q">?</b><small>press Reveal actual</small>`}</div></div>`;
+   <div class="nums"><div class="${lead ? "lead" : ""}"><small>now, ${t}</small><b>${o.now}</b><small>${word}</small></div>
+     <div class="${lead ? "quiet" : ""}"><small>forecast for ${tm}</small><b style="font-size:16px">${both2("lgbm")}${both2("gnn")}</b><small>${word} · chance ${kind === "pick" ? "empty" : "full"}</small></div>
+     <div class="act"><small>actually at ${tm}</small>${S.reveal ? `<b class="${o.real === 0 ? "bad" : ""}">${o.real ?? "–"}</b><small>${word}</small>` : `<b class="q">?</b><small>press Reveal actual</small>`}</div></div>` +
+   (kind !== "pick" ? "" : lead ? `<p class="hint" style="margin:6px 0 0">A short walk to a station with bikes now: the count now is a good guide. The forecast matters most for the return.</p>`
+     : `<p class="hint" style="margin:6px 0 0"><span class="risk">Check the forecast</span>: ${why}.</p>`);
 }
 function others(part, kind, h) {
   const rest = part.c.filter(o => o.s !== part.rec.s).slice(0, 4);
@@ -566,6 +575,11 @@ function checkPanel() {
       else if (a.real > 0 && b.real === 0) v = `<span class="bad">The forecast did not help.</span> The suggested station had none left; the nearest still had ${a.real}.`;
       else if (a.real > 0) v = `Both had a ${word}; the forecast cost ${Math.max(0, Math.round((b.d - a.d) * ROUTE))} m more walking.`;
       else v = `Neither station had a ${word} left.`;
+    }
+    if (kind === "pick" && a.s === b.s) {
+      const got = !S.reveal || a.real === null ? "" : ` At ${tm} it ${a.real === 0 ? `<span class="bad">had no bike left</span>` : `<span class="ok">had ${a.real} bikes</span>`}.`;
+      html += `<div class="leg">${lab}</div><div class="one">Both choose the same station, <b>${esc(S.st.name[a.s])}</b> (${a.now} bikes now): for a short walk the count now is enough.${got}</div>`;
+      continue;
     }
     html += `<div class="leg">${lab}<div class="sub" style="font-weight:400">+${h} min</div></div><div>${cellOf(a, kind, tm)}</div><div class="mine">${a.s === b.s ? `<span class="sub">same station</span>` : cellOf(b, kind, tm)}</div><div class="vd">${v}</div>`;
   }
